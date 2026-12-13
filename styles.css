@@ -479,3 +479,10 @@ img { display: block; max-width: 100%; }
 .cutting i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .up-own { display: block; margin: 12px auto 0; font-size: 11px; color: var(--muted); }
+
+/* delete an outfit straight from its card */
+.pin-del { position: absolute; top: 4px; left: 4px; z-index: 5; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #9a9a9a; background: rgba(255,255,255,.9); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.pin-del:hover { color: var(--pink); }
+.ios-btns button[data-act="del-outfit-go"] { color: #ff3b30; }
+.pin-del { top: auto; left: auto; bottom: 4px; right: 4px; }
+.pin-del { color: #555; } .pin-del:hover { color: var(--pink); }

@@ -55,6 +55,7 @@
     google: '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285f4" d="M22 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.6a4.8 4.8 0 0 1-2.1 3.1v2.6h3.4c2-1.8 3.1-4.5 3.1-7.6z"/><path fill="#34a853" d="M12 22.5c2.8 0 5.2-.9 6.9-2.5l-3.4-2.6c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.7v2.7A10.5 10.5 0 0 0 12 22.5z"/><path fill="#fbbc05" d="M6.2 14.1a6.3 6.3 0 0 1 0-4V7.4H2.7a10.5 10.5 0 0 0 0 9.4z"/><path fill="#ea4335" d="M12 5.7c1.5 0 2.9.5 4 1.5l3-3A10.5 10.5 0 0 0 2.7 7.4l3.5 2.7C7 7.5 9.3 5.7 12 5.7z"/></svg>',
     phone: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 3.5h3.5l1.5 4-2.2 1.4a10 10 0 0 0 5.3 5.3L14.5 12l4 1.5V17a2 2 0 0 1-2 2A13.5 13.5 0 0 1 3 5.5a2 2 0 0 1 2-2z"/></svg>',
   };
+  I.bin = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.8c0-.5.4-.8.8-.8h3.4c.4 0 .8.3.8.8V7M6.5 7l.9 12.2c.1.9.8 1.6 1.7 1.6h5.8c.9 0 1.6-.7 1.7-1.6L17.5 7M10 11v6M14 11v6"/></svg>';
   const logo = (cls = "") => `<span class="logo ${cls}">Match<i></i>Me</span>`;
   const mmLabel = '<span class="btn-mm" style="display:inline-flex;align-items:center;gap:6px">Match<i></i>Me</span>';
 
@@ -494,7 +495,7 @@
     <div class="body">
       ${head("Browse outfits", "Browse your outfits collection")}
       <div class="chips">${chip("all", "All")}${chip("casual", "Casual")}${chip("smart", "Formal")}${chip("planned", "Planned")}</div>
-      <div class="pad" style="padding-top:10px">${list.length ? `<div class="pins">${list.map((o) => `<div class="pin ${S.pick === o.id ? "on" : ""}" role="button" tabindex="0" data-act="pin" data-id="${o.id}" aria-pressed="${S.pick === o.id}">${board(o.items, { label: o.name })}<button class="zoom" data-act="outfit" data-id="${o.id}" aria-label="Open ${esc(o.name)}">${I.zoom}</button></div>`).join("")}</div>` : `<p class="empty">No outfits here yet.<br><a class="link" href="#/stylist">Ask the Match | Me stylist</a></p>`}</div>
+      <div class="pad" style="padding-top:10px">${list.length ? `<div class="pins">${list.map((o) => `<div class="pin ${S.pick === o.id ? "on" : ""}" role="button" tabindex="0" data-act="pin" data-id="${o.id}" aria-pressed="${S.pick === o.id}">${board(o.items, { label: o.name })}<button class="zoom" data-act="outfit" data-id="${o.id}" aria-label="Open ${esc(o.name)}">${I.zoom}</button><button class="pin-del" data-act="ask-del-outfit" data-id="${o.id}" aria-label="Delete ${esc(o.name)}" title="Delete outfit">${I.bin}</button></div>`).join("")}</div>` : `<p class="empty">No outfits here yet.<br><a class="link" href="#/stylist">Ask the Match | Me stylist</a></p>`}</div>
       <div class="closet-actions"><button class="btn btn-primary" data-act="choose" ${S.pick ? "" : "disabled"}>Choose your outfit</button>${S.pick ? "" : '<p class="sel-note">Tap a look to choose it for today</p>'}</div>
     </div>${tabbar("outfits")}`);
   };
@@ -927,6 +928,8 @@
       case "outfit": e.stopPropagation(); openOutfit(id); break;
       case "plan-outfit": { const d = $("#plan-d").value; if (!d) break; DB.plan[d] = id; save(); closeOverlay(); route(); toast("Added to your calendar", fmtDay(d)); break; }
       case "edit-outfit": { const o = outfit(id); S.match = new Set(o.items); closeOverlay(); go("#/match"); break; }
+      case "ask-del-outfit": { e.stopPropagation(); const o = outfit(id); if (!o) break; alertBox(`Delete ${esc(o.name)}?`, "This outfit will be removed from your collection and calendar. The items stay in your closet.", "Cancel", "Delete", "del-outfit-go", `data-id="${esc(id)}"`); break; }
+      case "del-outfit-go": DB.outfits = DB.outfits.filter((o) => o.id !== id); Object.keys(DB.plan).forEach((d) => { if (DB.plan[d] === id) delete DB.plan[d]; }); if (S.pick === id) S.pick = null; save(); closeOverlay(); keepScroll(route); toast("Outfit deleted"); break;
       case "del-outfit": {
         if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap to confirm"; break; }
         DB.outfits = DB.outfits.filter((o) => o.id !== id); Object.keys(DB.plan).forEach((d) => { if (DB.plan[d] === id) delete DB.plan[d]; }); save(); closeOverlay(); route(); toast("Outfit deleted");

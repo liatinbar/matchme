@@ -55,6 +55,7 @@
     google: '<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285f4" d="M22 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.6a4.8 4.8 0 0 1-2.1 3.1v2.6h3.4c2-1.8 3.1-4.5 3.1-7.6z"/><path fill="#34a853" d="M12 22.5c2.8 0 5.2-.9 6.9-2.5l-3.4-2.6c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.7v2.7A10.5 10.5 0 0 0 12 22.5z"/><path fill="#fbbc05" d="M6.2 14.1a6.3 6.3 0 0 1 0-4V7.4H2.7a10.5 10.5 0 0 0 0 9.4z"/><path fill="#ea4335" d="M12 5.7c1.5 0 2.9.5 4 1.5l3-3A10.5 10.5 0 0 0 2.7 7.4l3.5 2.7C7 7.5 9.3 5.7 12 5.7z"/></svg>',
     phone: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 3.5h3.5l1.5 4-2.2 1.4a10 10 0 0 0 5.3 5.3L14.5 12l4 1.5V17a2 2 0 0 1-2 2A13.5 13.5 0 0 1 3 5.5a2 2 0 0 1 2-2z"/></svg>',
   };
+  I.bin = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.8c0-.5.4-.8.8-.8h3.4c.4 0 .8.3.8.8V7M6.5 7l.9 12.2c.1.9.8 1.6 1.7 1.6h5.8c.9 0 1.6-.7 1.7-1.6L17.5 7M10 11v6M14 11v6"/></svg>';
   const logo = (cls = "") => `<span class="logo ${cls}">Match<i></i>Me</span>`;
   const mmLabel = '<span class="btn-mm" style="display:inline-flex;align-items:center;gap:6px">Match<i></i>Me</span>';
 
@@ -235,7 +236,9 @@
     // logo motion from the design: a line, then the two Ms, then the letters fill in
     return screen("splash light-status", `<div style="text-align:center" data-act="go" data-h="#/signin"><span class="logo xl anim" aria-label="Match | Me"><b>M</b><s>atch</s><i></i><b>M</b><s>e</s></span></div>`);
   };
+  const SIGNIN_RAIL = ["jacket-2", "shirt-3", "dress-1", "jacket-5", "shirt-1", "dress-7", "top-3", "jacket-1", "shirt-6"];
   R.signin = () => screen("signin", `
+    <div class="signin-rail" aria-hidden="true">${rack(SIGNIN_RAIL.map(item).filter(Boolean), { act: "noop" })}</div>
     <div class="body">
       <div class="brand">${logo("xl")}<p>A smart wardrobe organizer,<br>look planner and personal stylist</p></div>
       <div class="sso">
@@ -376,26 +379,33 @@
     if (TRIM.has(src)) { img.src = TRIM.get(src); return; }
     const go2 = () => {
       try {
-        const w = img.naturalWidth, h = img.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = h;
-        const x = c.getContext("2d"); x.drawImage(img, 0, 0); const im = x.getImageData(0, 0, w, h), d = im.data;
-        // remove the white backdrop: flood-fill near-white from the edges, so white garments keep their colour
+        // work at 3× so the cut-out edge is smooth, not stair-stepped, when the garment is shown large
+        const F = 3, w = img.naturalWidth * F, h = img.naturalHeight * F;
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(img, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data;
+        // flood-fill the white backdrop from the edges, so white garments keep their colour
         const bg = new Uint8Array(w * h), q = [];
-        const white = (p) => d[p * 4] > 232 && d[p * 4 + 1] > 232 && d[p * 4 + 2] > 232;
-        for (let xx = 0; xx < w; xx++) { q.push(xx, (h - 1) * w + xx); }
-        for (let yy = 0; yy < h; yy++) { q.push(yy * w, yy * w + w - 1); }
+        const white = (p) => d[p * 4] > 230 && d[p * 4 + 1] > 230 && d[p * 4 + 2] > 230;
+        for (let xx = 0; xx < w; xx++) q.push(xx, (h - 1) * w + xx);
+        for (let yy = 0; yy < h; yy++) q.push(yy * w, yy * w + w - 1);
         while (q.length) { const p = q.pop(); if (bg[p] || !white(p)) continue; bg[p] = 1; const px = p % w; if (px > 0) q.push(p - 1); if (px < w - 1) q.push(p + 1); if (p >= w) q.push(p - w); if (p < w * (h - 1)) q.push(p + w); }
-        let t = h, b = 0, l = w, r = 0;
-        for (let p = 0; p < w * h; p++) {
-          if (bg[p]) { d[p * 4 + 3] = 0; continue; }
-          const px = p % w, py = (p - px) / w;
-          const edge = (px > 0 && bg[p - 1]) || (px < w - 1 && bg[p + 1]) || (p >= w && bg[p - w]) || (p < w * (h - 1) && bg[p + w]);
-          if (edge) d[p * 4 + 3] = 150;
-          if (py < t) t = py; if (py > b) b = py; if (px < l) l = px; if (px > r) r = px;
+        // eat 3px (1px at photo size) into the garment so no white fringe is left before softening the edge
+        for (let pass = 0; pass < 3; pass++) {
+          const grow = [];
+          for (let p = 0; p < w * h; p++) if (!bg[p]) { const px = p % w; if ((px > 0 && bg[p - 1]) || (px < w - 1 && bg[p + 1]) || (p >= w && bg[p - w]) || (p < w * (h - 1) && bg[p + w])) { const k = p * 4; if (d[k] + d[k + 1] + d[k + 2] > 520 || pass < 2) grow.push(p); } }
+          grow.forEach((p) => { bg[p] = 1; });
         }
+        const m = document.createElement("canvas"); m.width = w; m.height = h;
+        const mx = m.getContext("2d"), mi = mx.createImageData(w, h);
+        let t = h, b = 0, l = w, r = 0;
+        for (let p = 0; p < w * h; p++) if (!bg[p]) { mi.data[p * 4 + 3] = 255; const px = p % w, py = (p - px) / w; if (py < t) t = py; if (py > b) b = py; if (px < l) l = px; if (px > r) r = px; }
         if (r <= l || b <= t) return;
-        x.putImageData(im, 0, 0);
-        const o = document.createElement("canvas"); o.width = r - l + 1; o.height = b - t + 1;
-        o.getContext("2d").drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height);
+        mx.putImageData(mi, 0, 0);
+        const o = document.createElement("canvas"); o.width = r - l + 3; o.height = b - t + 3;
+        const ox = o.getContext("2d");
+        ox.filter = "blur(1.1px)"; ox.drawImage(m, -l + 1, -t + 1); ox.filter = "none";   // soft, anti-aliased edge
+        ox.globalCompositeOperation = "source-in"; ox.drawImage(c, -l + 1, -t + 1);
         const url = o.toDataURL(); TRIM.set(src, url); img.src = url;
       } catch (e) { /* leave as is */ }
     };
@@ -408,8 +418,8 @@
     app.querySelectorAll("img[data-trim]").forEach(trimImg);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const tracks = [...app.querySelectorAll(".rack-track")].map((tr) => {
-      const items = [...tr.querySelectorAll(".rk")].map((el, k) => ({ el, phi: (Math.sin(k * 12.9) * 0.03), w: 0, len: el.classList.contains("short") ? 0.8 : 1.15 }));
-      const st = { tr, x: null, v: 0, items };
+      const items = [...tr.querySelectorAll(".rk")].map((el, k) => ({ el, phi: (Math.sin(k * 12.9) * 0.03), w: 0, seed: k * 1.7, len: el.classList.contains("short") ? 0.8 : 1.15 }));
+      const st = { tr, x: null, v: 0, items, breeze: !!tr.closest(".signin-rail") };
       dragScroll(tr);
       return st;
     });
@@ -425,7 +435,8 @@
         const vw = t.tr.clientWidth, sl = x;
         for (const it of t.items) {
           const k = 26 / it.len, c = 1.6;
-          it.w += (-k * it.phi - c * it.w + Math.max(-9000, Math.min(9000, acc)) / (900 * it.len)) * dt;
+          const breeze = t.breeze ? Math.sin(now / 1000 * (0.7 + it.len * 0.25) + it.seed) * 0.9 : 0;
+          it.w += (-k * it.phi - c * it.w + Math.max(-9000, Math.min(9000, acc)) / (900 * it.len) + breeze) * dt;
           it.phi = Math.max(-0.55, Math.min(0.55, it.phi + it.w * dt));
           const left = it.el.offsetLeft - sl;
           if (left > -120 && left < vw + 20) it.el.style.setProperty("--a", `${(-it.phi).toFixed(4)}rad`);
@@ -612,7 +623,7 @@
     <div class="body">
       ${head("Browse outfits", "Browse your outfits collection")}
       <div class="chips">${chip("all", "All")}${chip("casual", "Casual")}${chip("smart", "Formal")}${chip("planned", "Planned")}</div>
-      <div class="pad" style="padding-top:10px">${list.length ? `<div class="pins">${list.map((o) => `<div class="pin ${S.pick === o.id ? "on" : ""}" role="button" tabindex="0" data-act="pin" data-id="${o.id}" aria-pressed="${S.pick === o.id}">${board(o.items, { label: o.name })}<button class="zoom" data-act="outfit" data-id="${o.id}" aria-label="Open ${esc(o.name)}">${I.zoom}</button></div>`).join("")}</div>` : `<p class="empty">No outfits here yet.<br><a class="link" href="#/stylist">Ask the Match | Me stylist</a></p>`}</div>
+      <div class="pad" style="padding-top:10px">${list.length ? `<div class="pins">${list.map((o) => `<div class="pin ${S.pick === o.id ? "on" : ""}" role="button" tabindex="0" data-act="pin" data-id="${o.id}" aria-pressed="${S.pick === o.id}">${board(o.items, { label: o.name })}<button class="zoom" data-act="outfit" data-id="${o.id}" aria-label="Open ${esc(o.name)}">${I.zoom}</button><button class="pin-del" data-act="ask-del-outfit" data-id="${o.id}" aria-label="Delete ${esc(o.name)}" title="Delete outfit">${I.bin}</button></div>`).join("")}</div>` : `<p class="empty">No outfits here yet.<br><a class="link" href="#/stylist">Ask the Match | Me stylist</a></p>`}</div>
       <div class="closet-actions"><button class="btn btn-primary" data-act="choose" ${S.pick ? "" : "disabled"}>Choose your outfit</button>${S.pick ? "" : '<p class="sel-note">Tap a look to choose it for today</p>'}</div>
     </div>${tabbar("outfits")}`);
   };
@@ -740,7 +751,7 @@
     device.classList.toggle("light-status", !!app.querySelector(".light-status"));
     if (name === "photo") mountPhoto();
     if (name === "stylist") mountCarousel();
-    if (name === "closet" || name === "match") mountRacks();
+    if (name === "closet" || name === "match" || name === "signin") mountRacks();
   }
 
   /* ----- carousel ----- */
@@ -1046,6 +1057,8 @@
       case "outfit": e.stopPropagation(); openOutfit(id); break;
       case "plan-outfit": { const d = $("#plan-d").value; if (!d) break; DB.plan[d] = id; save(); closeOverlay(); route(); toast("Added to your calendar", fmtDay(d)); break; }
       case "edit-outfit": { const o = outfit(id); S.match = new Set(o.items); closeOverlay(); go("#/match"); break; }
+      case "ask-del-outfit": { e.stopPropagation(); const o = outfit(id); if (!o) break; alertBox(`Delete ${esc(o.name)}?`, "This outfit will be removed from your collection and calendar. The items stay in your closet.", "Cancel", "Delete", "del-outfit-go", `data-id="${esc(id)}"`); break; }
+      case "del-outfit-go": DB.outfits = DB.outfits.filter((o) => o.id !== id); Object.keys(DB.plan).forEach((d) => { if (DB.plan[d] === id) delete DB.plan[d]; }); if (S.pick === id) S.pick = null; save(); closeOverlay(); keepScroll(route); toast("Outfit deleted"); break;
       case "del-outfit": {
         if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap to confirm"; break; }
         DB.outfits = DB.outfits.filter((o) => o.id !== id); Object.keys(DB.plan).forEach((d) => { if (DB.plan[d] === id) delete DB.plan[d]; }); save(); closeOverlay(); route(); toast("Outfit deleted");

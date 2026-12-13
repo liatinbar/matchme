@@ -275,7 +275,7 @@ img { display: block; max-width: 100%; }
 .screen.grey .appbar, .screen.grey .tabbar { background: #f2f2f2; }
 
 /* sign in: the design photo, full bleed */
-.signin { background: #1f9bb0 url(../assets/signin-rack-e.png) center top / cover no-repeat; }
+.signin { background: #1f9bb0 none center top / cover no-repeat; }
 .signin::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.18) 48%, rgba(0,0,0,.55) 100%); pointer-events: none; }
 .signin .body { position: relative; z-index: 1; }
 .signin .brand { text-shadow: 0 2px 12px rgba(0,0,0,.35); }
@@ -591,7 +591,7 @@ body { background: #dcd8d1; color: var(--ink); }
 .splash { background: var(--paper); }
 .splash .logo.xl { color: var(--black); }
 .light-status .statusbar { color: #000; }
-.signin { background: #222 url(../assets/signin-rack-e.png) center top / cover no-repeat; filter: none; }
+.signin { background: #222 none center top / cover no-repeat; filter: none; }
 .signin::before { background: linear-gradient(180deg, rgba(20,20,20,0) 25%, rgba(20,20,20,.35) 45%, rgba(20,20,20,.88) 78%); }
 .signin.light-status .statusbar, .device.light-status:has(.signin) .statusbar { color: #fff; }
 .signin .logo.xl { color: #fff; }
@@ -822,3 +822,34 @@ body { background: #dcd8d1; color: var(--ink); }
 .hang.lay img { height: 56px; margin-top: 0; object-position: bottom; }
 .rail { padding-top: 6px; }
 .up-own { display: block; margin: 12px auto 0; font-size: 11px; color: var(--muted); }
+
+/* sign-in: the real rail, garments hanging and swaying gently */
+.signin { background: linear-gradient(180deg, #f2f0ec 0%, #e9e6e0 55%, #d9d5ce 100%) !important; }
+.signin-rail { position: absolute; left: 0; right: 0; top: calc(var(--sb) + 34px); z-index: 0; pointer-events: none; }
+.signin-rail .rack { margin: 0; }
+.signin-rail .rack-track { overflow: hidden; padding: 0 0 0 4px; justify-content: flex-start; }
+.signin-rail .rk { width: 116px; margin: 0 -14px; }
+.signin-rail .rk-hanger { width: 96px; height: 34px; }
+.signin-rail .rk .rk-g { width: 132px; height: 230px; margin-top: -21px; }
+.signin-rail .rk.short .rk-g { height: 180px; }
+.signin-rail .rk.clip .rk-g { margin-top: -10px; }
+.signin-rail .rack .pole { top: 5px; height: 5px; }
+.signin::before { z-index: 1; background: linear-gradient(180deg, rgba(20,20,20,0) 34%, rgba(20,20,20,.45) 52%, rgba(20,20,20,.9) 76%); }
+.signin .body { z-index: 2; }
+.signin-rail .rk { width: 132px; margin: 0 -18px; }
+.signin-rail .rk-hanger { width: 104px; height: 37px; }
+.signin-rail .rk .rk-g { width: 150px; height: 300px; margin-top: -23px; }
+.signin-rail .rk.short .rk-g { height: 230px; }
+.signin-rail .rk-g img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: top center; }
+
+/* delete an outfit straight from its card */
+.pin-del { position: absolute; top: 4px; left: 4px; z-index: 5; width: 28px; height: 28px; display: grid; place-items: center; color: var(--muted); background: rgba(250,249,246,.92); border-radius: 0; }
+.pin-del:hover { color: var(--pink); }
+.ios-btns button[data-act="del-outfit-go"] { color: #ff3b30; }
+.pin-del { top: auto; left: auto; bottom: 4px; right: 4px; }
+.pin-del { color: var(--black); } .pin-del:hover { color: var(--pink); }
+/* sign-in rail: garments a little smaller so the small product photos stay crisp */
+.signin-rail .rk { width: 112px; margin: 0 -12px; }
+.signin-rail .rk-hanger { width: 88px; height: 31px; }
+.signin-rail .rk .rk-g { width: 124px; height: 250px; margin-top: -19px; }
+.signin-rail .rk.short .rk-g { height: 190px; }
