@@ -488,3 +488,4 @@ img { display: block; max-width: 100%; }
 .pin-del { color: #555; } .pin-del:hover { color: var(--pink); }
 /* bin: same button as the zoom, right under it */
 .pin .pin-del { top: 34px; bottom: auto; left: auto; right: 4px; }
+.pin .pin-del { top: 4px; right: 34px; }
