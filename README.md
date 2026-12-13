@@ -22,3 +22,7 @@ node serve.mjs   # http://localhost:5191
 ```
 
 Clothing photos are cut from the UI-kit board of the original design.
+
+## Look
+
+Editorial redesign after a fashion e-commerce "complete the look" reference: paper background, condensed black type (Archivo, self-hosted), tracked capitals, square controls, and Match | Me pink as the single accent. In Match outfit, picked pieces fly up onto a hanger rail.

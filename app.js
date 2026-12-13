@@ -124,8 +124,8 @@
   const appbar = (back) => `<header class="appbar">${back ? `<a class="icon-btn" href="${back}" aria-label="Back">${I.back}</a>` : "<span></span>"}${logo()}<button class="icon-btn" data-act="menu" aria-label="Menu">${I.menu}</button></header>`;
   const head = (title, sub, cls = "") => `<div class="head ${cls}"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div>`;
   function tabbar(cur) {
-    const t = [["home", "#/home", I.home, "Upload"], ["closet", "#/closet", I.hanger, "Closet"], ["stylist", "#/stylist", I.mm, "Match | Me stylist"], ["outfits", "#/outfits", I.heart, "Outfits"], ["calendar", "#/calendar", I.cal, "Calendar"]];
-    return `<nav class="tabbar" aria-label="Main">${t.map(([k, h, ic, l]) => `<a href="${h}" class="${k === "stylist" ? "mm" : ""}" aria-label="${l}" title="${l}" ${cur === k ? 'aria-current="page"' : ""}>${ic}</a>`).join("")}</nav>`;
+    const t = [["home", "#/home", I.home, "Upload", "Add"], ["closet", "#/closet", I.hanger, "Closet", "Closet"], ["stylist", "#/stylist", I.mm, "Match | Me stylist", "Stylist"], ["outfits", "#/outfits", I.heart, "Outfits", "Looks"], ["calendar", "#/calendar", I.cal, "Calendar", "Plan"]];
+    return `<nav class="tabbar" aria-label="Main">${t.map(([k, h, ic, l, short]) => `<a href="${h}" class="${k === "stylist" ? "mm" : ""}" aria-label="${l}" title="${l}" ${cur === k ? 'aria-current="page"' : ""}>${ic}<span>${short}</span></a>`).join("")}</nav>`;
   }
   /* item tile with the design's zoom icon in the corner */
   const tile = (it, { on = false, act = "item", cls = "", zoom = true } = {}) => it ? `<div class="tile ${on ? "on" : ""} ${cls}" role="button" tabindex="0" data-act="${act}" data-id="${esc(it.id)}" aria-pressed="${on}" aria-label="${esc(it.name)}"><img src="${esc(it.img)}" alt="" loading="lazy">${zoom ? `<button class="zoom" data-act="zoom" data-id="${esc(it.id)}" aria-label="Zoom in on ${esc(it.name)}">${I.zoom}</button>` : ""}</div>` : "";
@@ -378,21 +378,44 @@
     ["Lower body", (i) => i.slot === "bottom" || i.slot === "full"],
     ["Shoes", (i) => i.slot === "shoes"],
   ];
+  const HANGER = '<svg class="hanger" viewBox="0 0 60 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M27 5a3 3 0 1 1 3 3v3.5L56 20H4l26-8.5"/></svg>';
+  const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
   R.match = () => {
     if (!S.match) S.match = new Set(S.sel);
     const m = S.match;
-    return screen("has-tabs", `${appbar("#/closet")}
+    const sel = [...m].map(item).filter(Boolean);
+    const order = ["hat", "glasses", "scarf", "jewel", "outer", "top", "full", "bottom", "shoes", "bag"];
+    sel.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
+    const occ = guessOcc([...m]) === "smart" ? "Formal" : "Casual";
+    const card = (i) => { const on = m.has(i.id); return `<div class="pcard ${on ? "on" : ""}" role="button" tabindex="0" data-act="m-pick" data-id="${esc(i.id)}" aria-pressed="${on}" aria-label="${on ? "Remove" : "Add"} ${esc(i.name)}"><div class="pimg"><img src="${esc(i.img)}" alt="" loading="lazy"></div><b>${esc(i.name)}</b><span class="add">${on ? `Added ${I.check}` : "Add"}</span></div>`; };
+    return screen("has-tabs match-screen", `${appbar("#/closet")}
+    <div class="look-rail">
+      <div class="rail-head"><p class="eyebrow">In this look<br><span>${WORDS[sel.length] || sel.length} piece${sel.length === 1 ? "" : "s"}${sel.length ? ` · ${occ}` : ""}</span></p>${sel.length ? '<button class="link" data-act="m-clear">Clear</button>' : ""}</div>
+      <div class="rail" id="rail"><i class="bar"></i>${sel.length ? sel.map((i) => `<figure class="hang" data-id="${esc(i.id)}">${HANGER}<img src="${esc(i.img)}" alt="${esc(i.name)}"></figure>`).join("") : '<p class="rail-empty">Tap a piece below to hang it here</p>'}</div>
+    </div>
     <div class="body">
-      ${head("Match outfit", "Double tap items to add to your outfit")}
-      <div class="pad" style="padding-bottom:0">
-        ${MATCH_ROWS.map(([l, fn]) => { const its = DB.items.filter(fn); return its.length ? `<div class="cat-title">${l}</div><div class="row">${its.map((i) => tile(i, { on: m.has(i.id), act: "m-pick" })).join("")}</div>` : ""; }).join("")}
-      </div>
-      <div class="closet-actions">
-        <p class="sel-note">${m.size ? `<b>${m.size}</b> item${m.size > 1 ? "s" : ""} in this outfit · <button class="link" data-act="m-clear">Clear</button>` : "Pick at least two items"}</p>
-        <button class="btn btn-primary" data-act="m-preview" ${m.size < 2 ? "disabled" : ""}>Preview outfit</button>
-      </div>
-    </div>${tabbar("closet")}`);
+      ${MATCH_ROWS.map(([l, fn]) => { const its = DB.items.filter(fn); return its.length ? `<div class="cat-title">${l}<span>${its.length}</span></div><div class="row prow">${its.map(card).join("")}</div>` : ""; }).join("")}
+      <div style="height:12px"></div>
+    </div>
+    <div class="complete-bar"><button class="btn complete" data-act="m-preview" ${m.size < 2 ? "disabled" : ""}><span>Complete the look</span><span>${m.size < 2 ? "Pick 2+" : `${m.size} pieces`}</span></button></div>
+    ${tabbar("closet")}`);
   };
+  /* the picked piece flies from its card up onto the rail */
+  function flyTo(id, from) {
+    const dest = document.querySelector(`.hang[data-id="${CSS.escape(id)}"]`);
+    if (!dest || matchMedia("(prefers-reduced-motion: reduce)").matches) { dest?.classList.add("new"); return; }
+    const img = dest.querySelector("img"), to = img.getBoundingClientRect(), box = device.getBoundingClientRect();
+    const c = img.cloneNode(); c.className = "flyer";
+    Object.assign(c.style, { left: `${from.left - box.left}px`, top: `${from.top - box.top}px`, width: `${from.width}px`, height: `${from.height}px` });
+    device.appendChild(c); dest.style.visibility = "hidden";
+    const dx = to.left - from.left, dy = to.top - from.top, k = to.height / from.height;
+    c.animate([
+      { transform: "translate(0,0) scale(1)" },
+      { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 60}px) scale(${(1 + k) / 2}) rotate(-6deg)`, offset: 0.55 },
+      { transform: `translate(${dx}px,${dy}px) scale(${k})` },
+    ], { duration: 560, easing: "cubic-bezier(.3,.7,.2,1)" }).onfinish = () => { c.remove(); dest.style.visibility = ""; dest.classList.add("new"); };
+    c.style.transformOrigin = "0 0";
+  }
   function matchPick(id) {
     const m = S.match, it = item(id);
     if (m.has(id)) { m.delete(id); return; }
@@ -840,7 +863,7 @@
       }
 
       /* match & save outfit */
-      case "m-pick": matchPick(id); keepScroll(route, true); break;
+      case "m-pick": { const was = S.match.has(id); const from = el.querySelector(".pimg img, img")?.getBoundingClientRect(); matchPick(id); keepScroll(route, true); if (!was && from) flyTo(id, from); break; }
       case "m-clear": S.match.clear(); keepScroll(route); break;
       case "m-preview": S.preview = { ids: [...S.match], back: "#/match", occasion: guessOcc([...S.match]) }; go("#/preview"); break;
       case "p-occ": S.preview.occasion = el.dataset.v; route(); break;
