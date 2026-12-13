@@ -731,3 +731,24 @@ body { background: #dcd8d1; color: var(--ink); }
 .screen.camera { background: #000; }
 /* full-screen on phones: no device corners or bezel */
 @media (max-width: 500px) { .device { border-radius: 0; box-shadow: none; } }
+
+/* "Complete the look" cards: fixed image box (it used to stretch and push the garment out of view) */
+.shop-card > .tile { flex: none; width: 56px; height: 74px; }
+.shop-card > .tile img { width: 100%; height: 100%; }
+
+/* embedded in the portfolio's phone mock-up: draw our own status bar and home indicator */
+@media (max-width: 500px) {
+  html.embed { --sb: 44px; --tab: 84px; }
+  html.embed .statusbar { display: flex; }
+  html.embed .home-indicator { display: block; }
+}
+
+/* sign-in: one solid primary, the rest as light outline buttons with one-colour icons */
+.sso { gap: 10px; }
+.sso button { height: 48px; justify-content: center; gap: 12px; }
+.sso .apple { background: #fff; color: var(--black); border: 0; }
+.sso .fb, .sso .google, .sso .phone { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.sso .fb:hover, .sso .google:hover, .sso .phone:hover { background: rgba(255,255,255,.18); }
+.sso svg { width: 16px; height: 16px; flex: none; }
+.sso .apple svg, .sso .fb svg { fill: currentColor; color: inherit; }
+.sso .google svg path { fill: currentColor; }

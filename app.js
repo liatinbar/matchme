@@ -6,6 +6,7 @@
 (() => {
   "use strict";
 
+  if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add("embed"); // shown inside a drawn phone: keep the status bar
   const KEY = "matchme:v1";
   const app = document.getElementById("app");
   const overlay = document.getElementById("overlay-root");
@@ -224,7 +225,7 @@
     // logo motion from the design: a line, then the two Ms, then the letters fill in
     return screen("splash light-status", `<div style="text-align:center" data-act="go" data-h="#/signin"><span class="logo xl anim" aria-label="Match | Me"><b>M</b><s>atch</s><i></i><b>M</b><s>e</s></span></div>`);
   };
-  R.signin = () => screen("signin light-status", `
+  R.signin = () => screen("signin", `
     <div class="body">
       <div class="brand">${logo("xl")}<p>A smart wardrobe organizer,<br>look planner and personal stylist</p></div>
       <div class="sso">
