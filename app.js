@@ -312,7 +312,7 @@
         <button data-act="cut" aria-label="Remove backdrop" title="Remove backdrop" aria-pressed="${p.step !== "edit" && p.cut}">${I.cut}</button>
         <button data-act="reset-photo" aria-label="Start over" title="Start over">${I.reset}</button>
       </div>
-      <p class="tool-hint">${p.step === "edit" ? "Drag the corners to frame the item." : p.cut ? "Backdrop removed. Tap the scissors to undo." : "Tap the scissors to remove a plain backdrop."}</p>
+      <p class="tool-hint">${p.step === "edit" ? "Drag the corners to frame the item." : p.cut ? "Background removed automatically. Tap the scissors to undo." : "Tap the scissors to remove the background."}</p>
       <div class="stack" style="margin-top:10px">
         ${p.step === "save" ? "" : `<button class="btn btn-outline" data-act="to-step" data-s="customize">Edit photo</button>`}
         <button class="btn btn-primary" data-act="${p.step === "save" ? "save-photo" : "to-step"}" data-s="save">Save photo</button>
@@ -585,6 +585,31 @@
       <p class="muted-s">Designed and built by Liat Inbar.</p>
     </div>${tabbar("")}`);
 
+
+  /* items saved before the automatic cut-out still carry their photo background: cut them out once, in the background */
+  function recutOld() {
+    if (!window.MMCutout) return;
+    const todo = DB.items.filter((i) => i.custom && !i.cutDone && /^data:image/.test(i.img || ""));
+    (async () => {
+      for (const it of todo) {
+        const img = new Image(); img.src = it.img;
+        try { await img.decode(); } catch (e) { continue; }
+        const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data;
+        let clear = 0, n = 0; for (let k = 3; k < d.length; k += 4 * 37) { n++; if (d[k] < 40) clear++; }
+        if (clear / n > 0.08) { it.cutDone = true; continue; } // already cut out
+        try {
+          const cut = await window.MMCutout.run(c);
+          const o = document.createElement("canvas"); o.width = c.width; o.height = c.height;
+          o.getContext("2d").drawImage(cut, 0, 0);
+          it.img = o.toDataURL("image/png"); it.cutDone = true;
+          save(); if (/^#\/(closet|match|stylist|outfits|calendar)/.test(location.hash)) keepScroll(route, true);
+        } catch (e) { it.cutDone = true; }
+      }
+      save();
+    })();
+  }
   /* =================== router =================== */
   function route() {
     closeOverlay();
@@ -618,7 +643,8 @@
   /* demo = the sample mirror photo: its cut-out is the ready skirt from the design */
   const DEMO_CUT = new Image(); DEMO_CUT.src = "assets/items/dress-3.png";
   function startPhoto(srcCanvas, demo = false) {
-    S.photo = { src: srcCanvas, rot: 0, crop: demo ? { x: 0.28, y: 0.27, w: 0.42, h: 0.55 } : { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, cut: false, step: "edit", demo };
+    S.photo = { src: srcCanvas, rot: 0, crop: demo ? { x: 0.28, y: 0.27, w: 0.42, h: 0.55 } : { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, cut: true, step: "edit", demo, ml: null };
+    if (!demo) window.MMCutout?.warm();
     go("#/photo/edit");
   }
   /* what the Customize / Save steps show: the cropped photo, or for the demo photo the clean cut-out */
@@ -630,7 +656,20 @@
       for (let k = 0; k < im.data.length; k += 4) if (im.data[k] > 242 && im.data[k + 1] > 242 && im.data[k + 2] > 242) im.data[k + 3] = 0;
       x.putImageData(im, 0, 0); return { src: c, ready: true };
     }
+    if (!p.demo && p.cut && p.ml && p.ml.key === cropKey(p) && p.ml.canvas) return { src: p.ml.canvas, ready: true };
     return { src: cropped(p), ready: false };
+  }
+  const cropKey = (p) => JSON.stringify([p.rot, p.crop]);
+  /* automatic cut-out of the user's own photo (model in cutout.js); falls back to the plain-backdrop flood fill */
+  function autoCut(p) {
+    const key = cropKey(p);
+    if (p.ml && p.ml.key === key) return p.ml.promise;
+    const ml = { key, canvas: null, failed: false };
+    ml.promise = (window.MMCutout ? window.MMCutout.run(cropped(p)) : Promise.reject(new Error("no model")))
+      .then((c) => { ml.canvas = c; }, () => { ml.failed = true; })
+      .then(() => { if (S.photo === p && location.hash.startsWith("#/photo/") && p.step !== "edit") route(); });
+    p.ml = ml;
+    return ml.promise;
   }
   function fileToPhoto(file) {
     if (!file || !file.type.startsWith("image/")) return;
@@ -717,6 +756,10 @@
       const end = () => { drag = null; };
       crop.addEventListener("pointerup", end); crop.addEventListener("pointercancel", end);
     } else {
+      if (!p.demo && p.cut && !(p.ml && p.ml.key === cropKey(p) && (p.ml.canvas || p.ml.failed))) {
+        fit(canvas, cropped(p)); stage.classList.add("working"); stage.insertAdjacentHTML("beforeend", '<div class="cutting"><i></i>Cutting out the item…</div>');
+        autoCut(p); return;
+      }
       const s = stepSource(p);
       if (s.ready) { const ctx = canvas.getContext("2d"); ctx.clearRect(0, 0, canvas.width, canvas.height); const k = Math.min(canvas.width / s.src.width, canvas.height / s.src.height) * 0.94; ctx.drawImage(s.src, (canvas.width - s.src.width * k) / 2, (canvas.height - s.src.height * k) / 2, s.src.width * k, s.src.height * k); return; }
       const ok = fit(canvas, s.src, { cut: p.cut });
@@ -803,12 +846,13 @@
         break;
       }
       case "rotate": S.photo.rot += 90; S.photo.crop = { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }; route(); break;
-      case "to-step": { const s = el.dataset.s; if (s === "customize" && S.photo.step === "edit") S.photo.cut = true; go(`#/photo/${s}`); break; }
+      case "to-step": { const s = el.dataset.s; if (S.photo.step === "edit" && s !== "edit") S.photo.cut = true; go(`#/photo/${s}`); break; }
       case "cut": { if (S.photo.step === "edit") { S.photo.cut = true; go("#/photo/customize"); } else { S.photo.cut = !S.photo.cut; route(); } break; }
       case "reset-photo": Object.assign(S.photo, { rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, cut: false }); go("#/photo/edit"); if (location.hash === "#/photo/edit") route(); break;
       case "save-photo": {
+        if (!S.photo.demo && S.photo.cut && !(S.photo.ml && S.photo.ml.key === cropKey(S.photo) && (S.photo.ml.canvas || S.photo.ml.failed))) { toast("Cutting out the item…", "One moment"); autoCut(S.photo).then(() => $('[data-act="save-photo"]')?.click()); break; }
         const r = photoToItem();
-        S.draft = S.photo.demo && S.photo.cut ? { img: r.img, name: "Printed midi skirt", cat: "dresses", slot: "bottom", color: "olive", season: "all", style: "casual", print: true } : { img: r.img, name: "", cat: "tops", slot: "top", color: r.color, season: "all", style: "casual" };
+        S.draft = S.photo.demo ? { img: r.img, name: "Printed midi skirt", cat: "dresses", slot: "bottom", color: "olive", season: "all", style: "casual", print: true } : { img: r.img, name: "", cat: "tops", slot: "top", color: r.color, season: "all", style: "casual" };
         go("#/saved");
         break;
       }
@@ -823,7 +867,7 @@
         const d = S.draft; d.name = ($("#iname")?.value || "").trim() || `My ${CATS.find(([k]) => k === d.cat)[1].toLowerCase().split(" ")[0].replace(/s$/, "")}`;
         // the same photo saved again (e.g. the demo camera's sample skirt) is not added twice
         const dup = DB.items.find((i) => i.custom && i.img === d.img);
-        const it = dup || { id: uid("mine"), name: d.name, cat: d.cat, slot: d.slot, color: d.color, season: d.season, style: d.style, img: d.img, custom: true, ...(d.print ? { print: true } : {}) };
+        const it = dup || { id: uid("mine"), name: d.name, cat: d.cat, slot: d.slot, color: d.color, season: d.season, style: d.style, img: d.img, custom: true, cutDone: true, ...(d.print ? { print: true } : {}) };
         if (!dup) { DB.items.unshift(it); if (!save()) { DB.items.shift(); break; } }
         S.draft = null; S.photo = null;
         const then = el.dataset.then;
@@ -941,4 +985,5 @@
   // the page itself never scrolls (keeps the phone frame in place when embedded)
   window.addEventListener("scroll", () => { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); });
   route();
+  setTimeout(recutOld, 2500);
 })();

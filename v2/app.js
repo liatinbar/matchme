@@ -312,7 +312,7 @@
         <button data-act="cut" aria-label="Remove backdrop" title="Remove backdrop" aria-pressed="${p.step !== "edit" && p.cut}">${I.cut}</button>
         <button data-act="reset-photo" aria-label="Start over" title="Start over">${I.reset}</button>
       </div>
-      <p class="tool-hint">${p.step === "edit" ? "Drag the corners to frame the item." : p.cut ? "Backdrop removed. Tap the scissors to undo." : "Tap the scissors to remove a plain backdrop."}</p>
+      <p class="tool-hint">${p.step === "edit" ? "Drag the corners to frame the item." : p.cut ? "Background removed automatically. Tap the scissors to undo." : "Tap the scissors to remove the background."}</p>
       <div class="stack" style="margin-top:10px">
         ${p.step === "save" ? "" : `<button class="btn btn-outline" data-act="to-step" data-s="customize">Edit photo</button>`}
         <button class="btn btn-primary" data-act="${p.step === "save" ? "save-photo" : "to-step"}" data-s="save">Save photo</button>
@@ -360,8 +360,8 @@
 
   /* ---------- the clothes rail: garments hang on hangers and swing as you slide the rail ---------- */
   const HANGS = new Set(["top", "outer", "full", "bottom"]);
-  const HOOK = '<svg class="rk-hanger" viewBox="0 0 96 34" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M48 13c0-3 4-3 4-7a4 4 0 0 0-8 0" stroke="#8d8d91" stroke-width="2"/><path d="M48 13 10 30h76z" stroke="#a3815a" stroke-width="3.2"/></svg>';
-  const CLIP = '<svg class="rk-hanger" viewBox="0 0 96 34" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M48 13c0-3 4-3 4-7a4 4 0 0 0-8 0" stroke="#8d8d91" stroke-width="2"/><path d="M48 13 22 26M48 13l26 13" stroke="#a3815a" stroke-width="3"/><path d="M14 27h68" stroke="#a3815a" stroke-width="4"/><path d="M22 27v6M74 27v6" stroke="#6e6e72" stroke-width="3.4"/></svg>';
+  const HOOK = '<svg class="rk-hanger" viewBox="0 0 96 34" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M48 15v-5.5c0-1.6 4.4-2 4.4-5.2a4.4 4.4 0 0 0-8.8 0" stroke="#8a8a8f" stroke-width="2.2"/><path d="M48 15 9 31.5h78z" stroke="#9c7a52" stroke-width="3.6"/><path d="M48 15 9 31.5" stroke="#c3a07a" stroke-width="1.2" transform="translate(0 -1.2)"/></svg>';
+  const CLIP = '<svg class="rk-hanger" viewBox="0 0 96 34" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M48 13V9.5c0-1.6 4.4-2 4.4-5.2a4.4 4.4 0 0 0-8.8 0" stroke="#8a8a8f" stroke-width="2.2"/><path d="M48 13 20 24.5M48 13l28 11.5" stroke="#9c7a52" stroke-width="3"/><path d="M12 25.5h72" stroke="#9c7a52" stroke-width="4.2"/><rect x="18" y="24" width="7" height="10" rx="1.5" fill="#5f5f63"/><rect x="71" y="24" width="7" height="10" rx="1.5" fill="#5f5f63"/></svg>';
   function rack(its, { act = "item", on = () => false, cls = "" } = {}) {
     const hang = its.filter((i) => HANGS.has(i.slot)), shelf = its.filter((i) => !HANGS.has(i.slot));
     const g = (i) => `<figure class="rk ${i.slot === "bottom" ? "clip" : ""} ${i.slot === "top" ? "short" : ""} ${on(i.id) ? "on" : ""}" role="button" tabindex="0" data-act="${act}" data-id="${esc(i.id)}" aria-pressed="${on(i.id)}" aria-label="${esc(i.name)}">${i.slot === "bottom" ? CLIP : HOOK}<div class="rk-g"><img src="${esc(i.img)}" alt="" data-trim></div>${on(i.id) ? `<span class="rk-tag">${act === "m-pick" ? "Added" : "Picked"}</span>` : ""}</figure>`;
@@ -497,7 +497,7 @@
     return screen("has-tabs match-screen", `${appbar("#/closet")}
     <div class="look-rail">
       <div class="rail-head"><p class="eyebrow">In this look<br><span>${WORDS[sel.length] || sel.length} piece${sel.length === 1 ? "" : "s"}${sel.length ? ` · ${occ}` : ""}</span></p>${sel.length ? '<button class="link" data-act="m-clear">Clear</button>' : ""}</div>
-      <div class="rail" id="rail"><i class="bar"></i>${sel.length ? sel.map((i) => `<figure class="hang" data-id="${esc(i.id)}">${HANGER}<img src="${esc(i.img)}" alt="${esc(i.name)}" data-trim></figure>`).join("") : '<p class="rail-empty">Tap a piece below to hang it here</p>'}</div>
+      <div class="rail" id="rail"><i class="bar"></i>${sel.length ? sel.map((i) => HANGS.has(i.slot) ? `<figure class="hang ${i.slot === "bottom" ? "clip" : ""}" data-id="${esc(i.id)}">${i.slot === "bottom" ? CLIP : HOOK}<img src="${esc(i.img)}" alt="${esc(i.name)}" data-trim></figure>` : `<figure class="hang lay" data-id="${esc(i.id)}"><img src="${esc(i.img)}" alt="${esc(i.name)}" data-trim></figure>`).join("") : '<p class="rail-empty">Tap a piece below to hang it here</p>'}</div>
     </div>
     <div class="body">
       ${MATCH_ROWS.map(([l, fn]) => { const its = DB.items.filter(fn); return its.length ? `<div class="cat-title">${l}<span>${its.length}</span></div>${rack(its, { act: "m-pick", on: (id) => m.has(id) })}` : ""; }).join("")}
@@ -703,6 +703,31 @@
       <p class="muted-s">Designed and built by Liat Inbar.</p>
     </div>${tabbar("")}`);
 
+
+  /* items saved before the automatic cut-out still carry their photo background: cut them out once, in the background */
+  function recutOld() {
+    if (!window.MMCutout) return;
+    const todo = DB.items.filter((i) => i.custom && !i.cutDone && /^data:image/.test(i.img || ""));
+    (async () => {
+      for (const it of todo) {
+        const img = new Image(); img.src = it.img;
+        try { await img.decode(); } catch (e) { continue; }
+        const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data;
+        let clear = 0, n = 0; for (let k = 3; k < d.length; k += 4 * 37) { n++; if (d[k] < 40) clear++; }
+        if (clear / n > 0.08) { it.cutDone = true; continue; } // already cut out
+        try {
+          const cut = await window.MMCutout.run(c);
+          const o = document.createElement("canvas"); o.width = c.width; o.height = c.height;
+          o.getContext("2d").drawImage(cut, 0, 0);
+          it.img = o.toDataURL("image/png"); it.cutDone = true;
+          save(); if (/^#\/(closet|match|stylist|outfits|calendar)/.test(location.hash)) keepScroll(route, true);
+        } catch (e) { it.cutDone = true; }
+      }
+      save();
+    })();
+  }
   /* =================== router =================== */
   function route() {
     closeOverlay();
@@ -737,7 +762,8 @@
   /* demo = the sample mirror photo: its cut-out is the ready skirt from the design */
   const DEMO_CUT = new Image(); DEMO_CUT.src = "../assets/items/dress-3.png";
   function startPhoto(srcCanvas, demo = false) {
-    S.photo = { src: srcCanvas, rot: 0, crop: demo ? { x: 0.28, y: 0.27, w: 0.42, h: 0.55 } : { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, cut: false, step: "edit", demo };
+    S.photo = { src: srcCanvas, rot: 0, crop: demo ? { x: 0.28, y: 0.27, w: 0.42, h: 0.55 } : { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, cut: true, step: "edit", demo, ml: null };
+    if (!demo) window.MMCutout?.warm();
     go("#/photo/edit");
   }
   /* what the Customize / Save steps show: the cropped photo, or for the demo photo the clean cut-out */
@@ -749,7 +775,20 @@
       for (let k = 0; k < im.data.length; k += 4) if (im.data[k] > 242 && im.data[k + 1] > 242 && im.data[k + 2] > 242) im.data[k + 3] = 0;
       x.putImageData(im, 0, 0); return { src: c, ready: true };
     }
+    if (!p.demo && p.cut && p.ml && p.ml.key === cropKey(p) && p.ml.canvas) return { src: p.ml.canvas, ready: true };
     return { src: cropped(p), ready: false };
+  }
+  const cropKey = (p) => JSON.stringify([p.rot, p.crop]);
+  /* automatic cut-out of the user's own photo (model in cutout.js); falls back to the plain-backdrop flood fill */
+  function autoCut(p) {
+    const key = cropKey(p);
+    if (p.ml && p.ml.key === key) return p.ml.promise;
+    const ml = { key, canvas: null, failed: false };
+    ml.promise = (window.MMCutout ? window.MMCutout.run(cropped(p)) : Promise.reject(new Error("no model")))
+      .then((c) => { ml.canvas = c; }, () => { ml.failed = true; })
+      .then(() => { if (S.photo === p && location.hash.startsWith("#/photo/") && p.step !== "edit") route(); });
+    p.ml = ml;
+    return ml.promise;
   }
   function fileToPhoto(file) {
     if (!file || !file.type.startsWith("image/")) return;
@@ -836,6 +875,10 @@
       const end = () => { drag = null; };
       crop.addEventListener("pointerup", end); crop.addEventListener("pointercancel", end);
     } else {
+      if (!p.demo && p.cut && !(p.ml && p.ml.key === cropKey(p) && (p.ml.canvas || p.ml.failed))) {
+        fit(canvas, cropped(p)); stage.classList.add("working"); stage.insertAdjacentHTML("beforeend", '<div class="cutting"><i></i>Cutting out the item…</div>');
+        autoCut(p); return;
+      }
       const s = stepSource(p);
       if (s.ready) { const ctx = canvas.getContext("2d"); ctx.clearRect(0, 0, canvas.width, canvas.height); const k = Math.min(canvas.width / s.src.width, canvas.height / s.src.height) * 0.94; ctx.drawImage(s.src, (canvas.width - s.src.width * k) / 2, (canvas.height - s.src.height * k) / 2, s.src.width * k, s.src.height * k); return; }
       const ok = fit(canvas, s.src, { cut: p.cut });
@@ -922,12 +965,13 @@
         break;
       }
       case "rotate": S.photo.rot += 90; S.photo.crop = { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }; route(); break;
-      case "to-step": { const s = el.dataset.s; if (s === "customize" && S.photo.step === "edit") S.photo.cut = true; go(`#/photo/${s}`); break; }
+      case "to-step": { const s = el.dataset.s; if (S.photo.step === "edit" && s !== "edit") S.photo.cut = true; go(`#/photo/${s}`); break; }
       case "cut": { if (S.photo.step === "edit") { S.photo.cut = true; go("#/photo/customize"); } else { S.photo.cut = !S.photo.cut; route(); } break; }
       case "reset-photo": Object.assign(S.photo, { rot: 0, crop: { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, cut: false }); go("#/photo/edit"); if (location.hash === "#/photo/edit") route(); break;
       case "save-photo": {
+        if (!S.photo.demo && S.photo.cut && !(S.photo.ml && S.photo.ml.key === cropKey(S.photo) && (S.photo.ml.canvas || S.photo.ml.failed))) { toast("Cutting out the item…", "One moment"); autoCut(S.photo).then(() => $('[data-act="save-photo"]')?.click()); break; }
         const r = photoToItem();
-        S.draft = S.photo.demo && S.photo.cut ? { img: r.img, name: "Printed midi skirt", cat: "dresses", slot: "bottom", color: "olive", season: "all", style: "casual", print: true } : { img: r.img, name: "", cat: "tops", slot: "top", color: r.color, season: "all", style: "casual" };
+        S.draft = S.photo.demo ? { img: r.img, name: "Printed midi skirt", cat: "dresses", slot: "bottom", color: "olive", season: "all", style: "casual", print: true } : { img: r.img, name: "", cat: "tops", slot: "top", color: r.color, season: "all", style: "casual" };
         go("#/saved");
         break;
       }
@@ -942,7 +986,7 @@
         const d = S.draft; d.name = ($("#iname")?.value || "").trim() || `My ${CATS.find(([k]) => k === d.cat)[1].toLowerCase().split(" ")[0].replace(/s$/, "")}`;
         // the same photo saved again (e.g. the demo camera's sample skirt) is not added twice
         const dup = DB.items.find((i) => i.custom && i.img === d.img);
-        const it = dup || { id: uid("mine"), name: d.name, cat: d.cat, slot: d.slot, color: d.color, season: d.season, style: d.style, img: d.img, custom: true, ...(d.print ? { print: true } : {}) };
+        const it = dup || { id: uid("mine"), name: d.name, cat: d.cat, slot: d.slot, color: d.color, season: d.season, style: d.style, img: d.img, custom: true, cutDone: true, ...(d.print ? { print: true } : {}) };
         if (!dup) { DB.items.unshift(it); if (!save()) { DB.items.shift(); break; } }
         S.draft = null; S.photo = null;
         const then = el.dataset.then;
@@ -1060,4 +1104,5 @@
   // the page itself never scrolls (keeps the phone frame in place when embedded)
   window.addEventListener("scroll", () => { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); });
   route();
+  setTimeout(recutOld, 2500);
 })();

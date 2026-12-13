@@ -796,3 +796,28 @@ body { background: #dcd8d1; color: var(--ink); }
 .hang { mix-blend-mode: normal; }
 .hang img { filter: drop-shadow(0 6px 5px rgba(20,20,20,.16)); }
 .rk.on, .sf.on { z-index: 6; }
+
+/* automatic cut-out in progress */
+.stage.working canvas { opacity: .45; filter: grayscale(.4); }
+.cutting { position: absolute; inset: auto 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 11px/1 var(--f); letter-spacing: .06em; color: var(--ink); }
+.cutting i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- hanging for real: hook over the pole, hanger inside the shoulders ---------- */
+.rack .pole { top: 4px; height: 4px; z-index: 0; background: linear-gradient(#f0eee9 0%, #b5b2ac 40%, #75726d 100%); }
+.rk { transform-origin: 50% 6px; z-index: 1; }
+.rk-hanger { position: relative; z-index: 0; width: 80px; height: 28px; margin-top: 0; filter: none; }
+.rk .rk-g { position: relative; z-index: 1; margin-top: -17px; }          /* collar meets the hanger's neck; arms hide in the shoulders */
+.rk.clip .rk-hanger { z-index: 2; }                                         /* clips grip the waistband from the front */
+.rk.clip .rk-g { margin-top: -8px; }
+.rk-g img { filter: drop-shadow(0 10px 8px rgba(20,20,20,.16)) drop-shadow(0 1px 1px rgba(20,20,20,.12)); }
+/* "In this look" rail: same hanging, accessories and shoes sit below it */
+.rail .bar { top: 13px; height: 4px; z-index: 0; background: linear-gradient(#f0eee9 0%, #b5b2ac 40%, #75726d 100%); }
+.hang { width: 70px; height: 150px; transform-origin: 50% 6px; }
+.hang .rk-hanger { width: 58px; height: 21px; margin-top: 0; position: relative; z-index: 0; color: inherit; }
+.hang img { position: relative; z-index: 1; width: 70px; height: 112px; margin-top: -13px; object-position: top; }
+.hang.clip .rk-hanger { z-index: 2; }
+.hang.clip img { margin-top: -6px; }
+.hang.lay { justify-content: flex-end; padding-bottom: 14px; }
+.hang.lay img { height: 56px; margin-top: 0; object-position: bottom; }
+.rail { padding-top: 6px; }

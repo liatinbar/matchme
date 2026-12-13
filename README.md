@@ -26,3 +26,7 @@ Clothing photos are cut from the UI-kit board of the original design.
 ## v2: second version
 
 `v2/` is a second take on the same app, after a fashion e-commerce "complete the look" reference: paper background, condensed black type (Archivo, self-hosted), tracked capitals, square controls, Match | Me pink as the single accent, and a hanger rail in Match outfit. It shares the item photos in `assets/` and keeps its own demo data in the browser.
+
+## Automatic cut-out
+
+Photos you upload are cut out from their background automatically, in the browser, with U²-Net (u2netp, Apache-2.0) on ONNX Runtime Web (MIT). See `vendor/README.md`. Nothing is uploaded. If the model can't run, the app falls back to removing a plain backdrop.
