@@ -347,6 +347,101 @@
     </div>${tabbar("home")}`);
   };
 
+
+  /* ---------- the clothes rail: garments hang on hangers and swing as you slide the rail ---------- */
+  const HANGS = new Set(["top", "outer", "full", "bottom"]);
+  const HOOK = '<svg class="rk-hanger" viewBox="0 0 96 34" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M48 13c0-3 4-3 4-7a4 4 0 0 0-8 0" stroke="#8d8d91" stroke-width="2"/><path d="M48 13 10 30h76z" stroke="#a3815a" stroke-width="3.2"/></svg>';
+  const CLIP = '<svg class="rk-hanger" viewBox="0 0 96 34" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M48 13c0-3 4-3 4-7a4 4 0 0 0-8 0" stroke="#8d8d91" stroke-width="2"/><path d="M48 13 22 26M48 13l26 13" stroke="#a3815a" stroke-width="3"/><path d="M14 27h68" stroke="#a3815a" stroke-width="4"/><path d="M22 27v6M74 27v6" stroke="#6e6e72" stroke-width="3.4"/></svg>';
+  function rack(its, { act = "item", on = () => false, cls = "" } = {}) {
+    const hang = its.filter((i) => HANGS.has(i.slot)), shelf = its.filter((i) => !HANGS.has(i.slot));
+    const g = (i) => `<figure class="rk ${i.slot === "bottom" ? "clip" : ""} ${i.slot === "top" ? "short" : ""} ${on(i.id) ? "on" : ""}" role="button" tabindex="0" data-act="${act}" data-id="${esc(i.id)}" aria-pressed="${on(i.id)}" aria-label="${esc(i.name)}">${i.slot === "bottom" ? CLIP : HOOK}<div class="rk-g"><img src="${esc(i.img)}" alt="" data-trim></div>${on(i.id) ? `<span class="rk-tag">${act === "m-pick" ? "Added" : "Picked"}</span>` : ""}</figure>`;
+    const sh = (i) => `<figure class="sf ${on(i.id) ? "on" : ""}" role="button" tabindex="0" data-act="${act}" data-id="${esc(i.id)}" aria-pressed="${on(i.id)}" aria-label="${esc(i.name)}"><div class="sf-g"><img src="${esc(i.img)}" alt="" data-trim></div>${on(i.id) ? `<span class="rk-tag">${act === "m-pick" ? "Added" : "Picked"}</span>` : ""}</figure>`;
+    return `${hang.length ? `<div class="rack ${cls}"><i class="pole" aria-hidden="true"></i><div class="row rack-track">${hang.map(g).join("")}</div></div>` : ""}${shelf.length ? `<div class="shelf ${cls}"><div class="row shelf-track">${shelf.map(sh).join("")}</div><i class="plank" aria-hidden="true"></i></div>` : ""}`;
+  }
+  /* cut the white margin off each garment photo so it hangs right from the hanger */
+  const TRIM = new Map();
+  function trimImg(img) {
+    const src = img.getAttribute("src");
+    if (TRIM.has(src)) { img.src = TRIM.get(src); return; }
+    const go2 = () => {
+      try {
+        const w = img.naturalWidth, h = img.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = h;
+        const x = c.getContext("2d"); x.drawImage(img, 0, 0); const im = x.getImageData(0, 0, w, h), d = im.data;
+        // remove the white backdrop: flood-fill near-white from the edges, so white garments keep their colour
+        const bg = new Uint8Array(w * h), q = [];
+        const white = (p) => d[p * 4] > 232 && d[p * 4 + 1] > 232 && d[p * 4 + 2] > 232;
+        for (let xx = 0; xx < w; xx++) { q.push(xx, (h - 1) * w + xx); }
+        for (let yy = 0; yy < h; yy++) { q.push(yy * w, yy * w + w - 1); }
+        while (q.length) { const p = q.pop(); if (bg[p] || !white(p)) continue; bg[p] = 1; const px = p % w; if (px > 0) q.push(p - 1); if (px < w - 1) q.push(p + 1); if (p >= w) q.push(p - w); if (p < w * (h - 1)) q.push(p + w); }
+        let t = h, b = 0, l = w, r = 0;
+        for (let p = 0; p < w * h; p++) {
+          if (bg[p]) { d[p * 4 + 3] = 0; continue; }
+          const px = p % w, py = (p - px) / w;
+          const edge = (px > 0 && bg[p - 1]) || (px < w - 1 && bg[p + 1]) || (p >= w && bg[p - w]) || (p < w * (h - 1) && bg[p + w]);
+          if (edge) d[p * 4 + 3] = 150;
+          if (py < t) t = py; if (py > b) b = py; if (px < l) l = px; if (px > r) r = px;
+        }
+        if (r <= l || b <= t) return;
+        x.putImageData(im, 0, 0);
+        const o = document.createElement("canvas"); o.width = r - l + 1; o.height = b - t + 1;
+        o.getContext("2d").drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height);
+        const url = o.toDataURL(); TRIM.set(src, url); img.src = url;
+      } catch (e) { /* leave as is */ }
+    };
+    img.complete && img.naturalWidth ? go2() : img.addEventListener("load", go2, { once: true });
+  }
+  /* pendulum physics: each garment swings against the rail's acceleration, then settles */
+  let rackRAF = 0;
+  function mountRacks() {
+    cancelAnimationFrame(rackRAF);
+    app.querySelectorAll("img[data-trim]").forEach(trimImg);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tracks = [...app.querySelectorAll(".rack-track")].map((tr) => {
+      const items = [...tr.querySelectorAll(".rk")].map((el, k) => ({ el, phi: (Math.sin(k * 12.9) * 0.03), w: 0, len: el.classList.contains("short") ? 0.8 : 1.15 }));
+      const st = { tr, x: null, v: 0, items };
+      dragScroll(tr);
+      return st;
+    });
+    const shelves = [...app.querySelectorAll(".shelf-track")]; shelves.forEach(dragScroll);
+    if (!tracks.length || reduce) return;
+    let last = performance.now();
+    const tick = (now) => {
+      if (!tracks[0].tr.isConnected) return;
+      const dt = Math.min(0.05, (now - last) / 1000) || 0.016; last = now;
+      for (const t of tracks) {
+        const x = t.tr.scrollLeft; if (t.x === null) t.x = x; const v = (x - t.x) / dt; t.x = x;
+        const vs = t.v + (v - t.v) * 0.35, acc = (vs - t.v) / dt; t.v = vs;
+        const vw = t.tr.clientWidth, sl = x;
+        for (const it of t.items) {
+          const k = 26 / it.len, c = 1.6;
+          it.w += (-k * it.phi - c * it.w + Math.max(-9000, Math.min(9000, acc)) / (900 * it.len)) * dt;
+          it.phi = Math.max(-0.55, Math.min(0.55, it.phi + it.w * dt));
+          const left = it.el.offsetLeft - sl;
+          if (left > -120 && left < vw + 20) it.el.style.setProperty("--a", `${(-it.phi).toFixed(4)}rad`);
+        }
+      }
+      rackRAF = requestAnimationFrame(tick);
+    };
+    rackRAF = requestAnimationFrame(tick);
+  }
+  /* mouse: grab and fling the rail (touch scrolls natively) */
+  function dragScroll(tr) {
+    let down = null, moved = false, vel = 0, lastX = 0, lastT = 0, fling = 0;
+    tr.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") return; cancelAnimationFrame(fling); down = { x: e.clientX, s: tr.scrollLeft }; moved = false; lastX = e.clientX; lastT = performance.now(); vel = 0; });
+    window.addEventListener("pointermove", (e) => {
+      if (!down) return;
+      const dx = e.clientX - down.x; if (Math.abs(dx) > 4) { moved = true; tr.classList.add("dragging"); }
+      tr.scrollLeft = down.s - dx;
+      const now = performance.now(); vel = (lastX - e.clientX) / Math.max(1, now - lastT) * 16; lastX = e.clientX; lastT = now;
+    });
+    window.addEventListener("pointerup", () => {
+      if (!down) return; down = null; tr.classList.remove("dragging");
+      const step = () => { if (Math.abs(vel) < 0.3) return; tr.scrollLeft += vel; vel *= 0.94; fling = requestAnimationFrame(step); };
+      fling = requestAnimationFrame(step);
+    });
+    tr.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  }
+
   /* ----- closet ----- */
   R.closet = () => {
     const f = S.filter;
@@ -356,12 +451,12 @@
     const any = !f.season && !f.style && !f.color;
     const secs = CATS.map(([k, l]) => {
       const its = DB.items.filter((i) => i.cat === k && keep(i));
-      return its.length ? `<div class="cat-title">${l}</div><div class="row">${its.map((i) => tile(i, { on: S.sel.has(i.id) })).join("")}</div>` : "";
+      return its.length ? `<div class="cat-title">${l}<span>${its.length}</span></div>${rack(its, { on: (id) => S.sel.has(id) })}` : "";
     }).join("");
     const n = S.sel.size;
     return screen("has-tabs", `${appbar()}
     <div class="body">
-      ${head("Your Closet", "Double tap items to add to your outfit")}
+      ${head("Your Closet", "Slide the rails · tap to see · double tap to pick")}
       <div class="chips"><button class="chip" data-act="filter-clear" aria-pressed="${any}">All</button>${chip("season", "warm", "Summer")}${chip("season", "cold", "Winter")}${chip("style", "casual", "Casual")}${chip("style", "smart", "Formal")}${usedColors.map(([k, h]) => chip("color", k, cap(k), h)).join("")}</div>
       <div class="pad" style="padding-bottom:0">${secs || '<p class="empty">Nothing matches these filters.</p>'}</div>
       <div class="closet-actions">
@@ -392,10 +487,10 @@
     return screen("has-tabs match-screen", `${appbar("#/closet")}
     <div class="look-rail">
       <div class="rail-head"><p class="eyebrow">In this look<br><span>${WORDS[sel.length] || sel.length} piece${sel.length === 1 ? "" : "s"}${sel.length ? ` · ${occ}` : ""}</span></p>${sel.length ? '<button class="link" data-act="m-clear">Clear</button>' : ""}</div>
-      <div class="rail" id="rail"><i class="bar"></i>${sel.length ? sel.map((i) => `<figure class="hang" data-id="${esc(i.id)}">${HANGER}<img src="${esc(i.img)}" alt="${esc(i.name)}"></figure>`).join("") : '<p class="rail-empty">Tap a piece below to hang it here</p>'}</div>
+      <div class="rail" id="rail"><i class="bar"></i>${sel.length ? sel.map((i) => `<figure class="hang" data-id="${esc(i.id)}">${HANGER}<img src="${esc(i.img)}" alt="${esc(i.name)}" data-trim></figure>`).join("") : '<p class="rail-empty">Tap a piece below to hang it here</p>'}</div>
     </div>
     <div class="body">
-      ${MATCH_ROWS.map(([l, fn]) => { const its = DB.items.filter(fn); return its.length ? `<div class="cat-title">${l}<span>${its.length}</span></div><div class="row prow">${its.map(card).join("")}</div>` : ""; }).join("")}
+      ${MATCH_ROWS.map(([l, fn]) => { const its = DB.items.filter(fn); return its.length ? `<div class="cat-title">${l}<span>${its.length}</span></div>${rack(its, { act: "m-pick", on: (id) => m.has(id) })}` : ""; }).join("")}
       <div style="height:12px"></div>
     </div>
     <div class="complete-bar"><button class="btn complete" data-act="m-preview" ${m.size < 2 ? "disabled" : ""}><span>Complete the look</span><span>${m.size < 2 ? "Pick 2+" : `${m.size} pieces`}</span></button></div>
@@ -609,6 +704,7 @@
     device.classList.toggle("light-status", !!app.querySelector(".light-status"));
     if (name === "photo") mountPhoto();
     if (name === "stylist") mountCarousel();
+    if (name === "closet" || name === "match") mountRacks();
   }
 
   /* ----- carousel ----- */
@@ -864,7 +960,7 @@
       }
 
       /* match & save outfit */
-      case "m-pick": { const was = S.match.has(id); const from = el.querySelector(".pimg img, img")?.getBoundingClientRect(); matchPick(id); keepScroll(route, true); if (!was && from) flyTo(id, from); break; }
+      case "m-pick": { const was = S.match.has(id); const from = el.querySelector(".rk-g img, .sf-g img, .pimg img, img")?.getBoundingClientRect(); matchPick(id); keepScroll(route, true); if (!was && from) flyTo(id, from); break; }
       case "m-clear": S.match.clear(); keepScroll(route); break;
       case "m-preview": S.preview = { ids: [...S.match], back: "#/match", occasion: guessOcc([...S.match]) }; go("#/preview"); break;
       case "p-occ": S.preview.occasion = el.dataset.v; route(); break;
