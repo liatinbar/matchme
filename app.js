@@ -86,7 +86,17 @@
     ["look-18", "look-17", "look-16"].forEach((id, k) => { plan[iso(addDays(now, 8 + k))] = id; });
     return { v: 1, signedIn: false, name: "Liat", items, outfits, plan, wish: ["acc-7"], trips: [trip], lookNo: 19 };
   }
-  function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1) return d; } catch (e) { /* ignore */ } return fresh(); }
+  function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1) return dedupe(d); } catch (e) { /* ignore */ } return fresh(); }
+  /* closets saved before the duplicate check may hold the same uploaded photo several times: keep one */
+  function dedupe(d) {
+    const keep = new Map(), alias = {};
+    d.items = d.items.filter((i) => { if (!i.custom) return true; const k = keep.get(i.img); if (k) { alias[i.id] = k; return false; } keep.set(i.img, i.id); return true; });
+    if (Object.keys(alias).length) {
+      d.outfits.forEach((o) => { o.items = [...new Set(o.items.map((x) => alias[x] || x))]; });
+      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* ignore */ }
+    }
+    return d;
+  }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(DB)); return true; }
     catch (e) { toast("Storage is full", "Delete a few uploaded items and try again."); return false; }
@@ -811,14 +821,16 @@
       }
       case "add-item": {
         const d = S.draft; d.name = ($("#iname")?.value || "").trim() || `My ${CATS.find(([k]) => k === d.cat)[1].toLowerCase().split(" ")[0].replace(/s$/, "")}`;
-        const it = { id: uid("mine"), name: d.name, cat: d.cat, slot: d.slot, color: d.color, season: d.season, style: d.style, img: d.img, custom: true, ...(d.print ? { print: true } : {}) };
-        DB.items.unshift(it);
-        if (!save()) { DB.items.shift(); break; }
+        // the same photo saved again (e.g. the demo camera's sample skirt) is not added twice
+        const dup = DB.items.find((i) => i.custom && i.img === d.img);
+        const it = dup || { id: uid("mine"), name: d.name, cat: d.cat, slot: d.slot, color: d.color, season: d.season, style: d.style, img: d.img, custom: true, ...(d.print ? { print: true } : {}) };
+        if (!dup) { DB.items.unshift(it); if (!save()) { DB.items.shift(); break; } }
         S.draft = null; S.photo = null;
         const then = el.dataset.then;
         if (then === "match") { S.match = new Set([it.id]); go("#/match"); }
         else if (then === "stylist") { S.sel = new Set([it.id]); S.filter = { season: "", style: "", color: "" }; go("#/closet"); setTimeout(() => { const t = $(`.tile[data-id="${it.id}"]`); t?.scrollIntoView({ block: "nearest", inline: "nearest" }); openZoom(it.id); }, 350); }
-        else { go("#/closet"); setTimeout(() => toast("Added to your wardrobe", it.name), 250); }
+        else { go("#/closet"); setTimeout(() => toast(dup ? "Already in your closet" : "Added to your wardrobe", it.name), 250); }
+        if (dup && then !== "closet") setTimeout(() => toast("Already in your closet", it.name), 250);
         break;
       }
 
