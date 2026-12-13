@@ -275,7 +275,7 @@ img { display: block; max-width: 100%; }
 .screen.grey .appbar, .screen.grey .tabbar { background: #f2f2f2; }
 
 /* sign in: the design photo, full bleed */
-.signin { background: #1f9bb0 url(../assets/signin-bg.png) center top / cover no-repeat; }
+.signin { background: #1f9bb0 url(../assets/signin-rack-e.png) center top / cover no-repeat; }
 .signin::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.18) 48%, rgba(0,0,0,.55) 100%); pointer-events: none; }
 .signin .body { position: relative; z-index: 1; }
 .signin .brand { text-shadow: 0 2px 12px rgba(0,0,0,.35); }
@@ -591,7 +591,7 @@ body { background: #dcd8d1; color: var(--ink); }
 .splash { background: var(--paper); }
 .splash .logo.xl { color: var(--black); }
 .light-status .statusbar { color: #000; }
-.signin { background: #222 url(../assets/signin-bg.png) center top / cover no-repeat; filter: none; }
+.signin { background: #222 url(../assets/signin-rack-e.png) center top / cover no-repeat; filter: none; }
 .signin::before { background: linear-gradient(180deg, rgba(20,20,20,0) 25%, rgba(20,20,20,.35) 45%, rgba(20,20,20,.88) 78%); }
 .signin.light-status .statusbar, .device.light-status:has(.signin) .statusbar { color: #fff; }
 .signin .logo.xl { color: #fff; }
@@ -729,3 +729,5 @@ body { background: #dcd8d1; color: var(--ink); }
 .hang { mix-blend-mode: multiply; }
 .hang img { mix-blend-mode: normal; }
 .screen.camera { background: #000; }
+/* full-screen on phones: no device corners or bezel */
+@media (max-width: 500px) { .device { border-radius: 0; box-shadow: none; } }
