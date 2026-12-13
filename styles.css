@@ -486,3 +486,5 @@ img { display: block; max-width: 100%; }
 .ios-btns button[data-act="del-outfit-go"] { color: #ff3b30; }
 .pin-del { top: auto; left: auto; bottom: 4px; right: 4px; }
 .pin-del { color: #555; } .pin-del:hover { color: var(--pink); }
+/* bin: same button as the zoom, right under it */
+.pin .pin-del { top: 34px; bottom: auto; left: auto; right: 4px; }

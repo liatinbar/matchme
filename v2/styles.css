@@ -853,3 +853,5 @@ body { background: #dcd8d1; color: var(--ink); }
 .signin-rail .rk-hanger { width: 88px; height: 31px; }
 .signin-rail .rk .rk-g { width: 124px; height: 250px; margin-top: -19px; }
 .signin-rail .rk.short .rk-g { height: 190px; }
+/* bin: same button as the zoom, right under it */
+.pin .pin-del { top: 34px; bottom: auto; left: auto; right: 4px; }
