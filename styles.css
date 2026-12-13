@@ -478,3 +478,4 @@ img { display: block; max-width: 100%; }
 .cutting { position: absolute; inset: auto 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 11px/1 var(--f); letter-spacing: .06em; color: var(--ink); }
 .cutting i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.up-own { display: block; margin: 12px auto 0; font-size: 11px; color: var(--muted); }

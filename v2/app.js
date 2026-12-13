@@ -282,6 +282,7 @@
       <span class="up-cap">Take a photo</span>
       <p class="up-note">You can also add a photo from gallery</p>
       <button class="btn btn-primary up-btn" data-act="gallery">Upload a photo</button>
+      <button class="link up-own" data-act="own-photo">or use your own photo</button>
     </div>${tabbar("home")}`);
 
   R.camera = () => screen("camera light-status", `
@@ -954,7 +955,11 @@
       /* upload */
       case "camera": alertBox("“Match | Me” Would Like to Access the Camera", "To add items from your closet, we need access to your camera.", "Don’t Allow", "OK", "camera-ok"); break;
       case "camera-ok": closeOverlay(); go("#/camera"); break;
-      case "gallery": $("#pick-gallery").click(); break;
+      case "gallery": { // demo: "Upload a photo" opens the same sample photo, so every visitor can walk through the flow
+        const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0); startPhoto(c, true); setTimeout(() => toast("Demo photo loaded", "Uploads use a sample photo here"), 300); };
+        img.src = "../assets/demo-photo.png"; break;
+      }
+      case "own-photo": $("#pick-gallery").click(); break;
       case "flip": toast("Demo camera", "It always shows the sample photo."); break;
       case "shoot": {
         const v = $("#cam-view"); if (!v || !v.naturalWidth) break;
