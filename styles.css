@@ -489,3 +489,6 @@ img { display: block; max-width: 100%; }
 /* bin: same button as the zoom, right under it */
 .pin .pin-del { top: 34px; bottom: auto; left: auto; right: 4px; }
 .pin .pin-del { top: 4px; right: 34px; }
+/* tour: dots and NEXT sit higher, clear of the home indicator and easier to tap */
+.tour .body { padding-bottom: 46px; }
+.tour-next { padding: 10px 0 10px 16px; }
