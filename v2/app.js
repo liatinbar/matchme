@@ -1125,4 +1125,8 @@
   window.addEventListener("scroll", () => { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); });
   route();
   setTimeout(recutOld, 2500);
+  // every garment photo, wherever it appears (tiles, outfit cards, sheets, calendar), is shown cut out: no white boxes
+  const cutAll = (root) => root.querySelectorAll?.('img[src*="assets/items/"]').forEach(trimImg);
+  cutAll(document);
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType !== 1) return; if (n.matches?.('img[src*="assets/items/"]')) trimImg(n); else cutAll(n); }))).observe(document.body, { childList: true, subtree: true });
 })();

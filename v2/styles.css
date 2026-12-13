@@ -861,3 +861,7 @@ body { background: #dcd8d1; color: var(--ink); }
 /* tour: dots and NEXT sit higher, clear of the home indicator and easier to tap */
 .tour .body { padding-bottom: 46px; }
 .tour-next { padding: 10px 0 10px 16px; }
+/* garment photos are cut out in the app now: no blending needed, no white boxes in any browser */
+.tile, .tile.on { background: transparent; }
+.tile img, .board img, .day img, .zc-img img, .frame-img img, .bar .tile img, .pack .tile img { mix-blend-mode: normal; }
+.tile.on { background: var(--paper-2); }
