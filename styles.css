@@ -275,7 +275,7 @@ img { display: block; max-width: 100%; }
 .screen.grey .appbar, .screen.grey .tabbar { background: #f2f2f2; }
 
 /* sign in: the design photo, full bleed */
-.signin { background: #1f9bb0 url(assets/signin-rack.png) center top / cover no-repeat; }
+.signin { background: #1f9bb0 url(assets/signin-bg.png) center top / cover no-repeat; }
 .signin::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.18) 48%, rgba(0,0,0,.55) 100%); pointer-events: none; }
 .signin .body { position: relative; z-index: 1; }
 .signin .brand { text-shadow: 0 2px 12px rgba(0,0,0,.35); }
