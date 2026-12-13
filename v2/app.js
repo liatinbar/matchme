@@ -144,13 +144,15 @@
   const notice = (a, b) => `<div class="notice">${a}<br>${b}</div>`;
 
   /* ---------- outfit collage ---------- */
-  function board(ids, { label = "", cls = "" } = {}) {
+  function board(ids, { label = "", cls = "", reserve = 0 } = {}) {
     const its = ids.map(item).filter(Boolean);
     const by = (s) => its.filter((i) => i.slot === s);
     const outer = by("outer")[0], top = by("top")[0], bottom = by("bottom")[0], full = by("full")[0], shoes = by("shoes")[0];
     const bag = by("bag")[0], hat = by("hat")[0], glasses = by("glasses")[0], scarf = by("scarf")[0], jewel = by("jewel")[0];
     const P = [];
-    const put = (it, l, t, w, h, z = 1) => it && P.push(`<img src="${esc(it.img)}" alt="${esc(it.name)}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%;z-index:${z}">`);
+    // top: % of the card kept free at the top (for the card's buttons); the outfit shrinks a little to fit below it
+    const f = (100 - reserve) / 100;
+    const put = (it, l, t, w, h, z = 1) => it && P.push(`<img src="${esc(it.img)}" alt="${esc(it.name)}" style="left:${l + (w - w * f) / 2}%;top:${reserve + t * f}%;width:${w * f}%;height:${h * f}%;z-index:${z}">`);
     const right = !!outer;
     if (full) { put(outer, 2, 15, 44, 44, 1); put(full, right ? 40 : 27, 11, right ? 48 : 46, 66, 2); }
     else { put(outer, 2, 15, 44, 42, 1); put(top, right ? 42 : 28, 12, right ? 40 : 44, 35, 2); put(bottom, right ? 42 : 32, 45, right ? 36 : 38, 44, 1); }
@@ -623,7 +625,7 @@
     <div class="body">
       ${head("Browse outfits", "Browse your outfits collection")}
       <div class="chips">${chip("all", "All")}${chip("casual", "Casual")}${chip("smart", "Formal")}${chip("planned", "Planned")}</div>
-      <div class="pad" style="padding-top:10px">${list.length ? `<div class="pins">${list.map((o) => `<div class="pin ${S.pick === o.id ? "on" : ""}" role="button" tabindex="0" data-act="pin" data-id="${o.id}" aria-pressed="${S.pick === o.id}">${board(o.items, { label: o.name })}<button class="zoom" data-act="outfit" data-id="${o.id}" aria-label="Open ${esc(o.name)}">${I.zoom}</button><button class="zoom pin-del" data-act="ask-del-outfit" data-id="${o.id}" aria-label="Delete ${esc(o.name)}" title="Delete outfit">${I.bin}</button></div>`).join("")}</div>` : `<p class="empty">No outfits here yet.<br><a class="link" href="#/stylist">Ask the Match | Me stylist</a></p>`}</div>
+      <div class="pad" style="padding-top:10px">${list.length ? `<div class="pins">${list.map((o) => `<div class="pin ${S.pick === o.id ? "on" : ""}" role="button" tabindex="0" data-act="pin" data-id="${o.id}" aria-pressed="${S.pick === o.id}">${board(o.items, { label: o.name, reserve: 13 })}<button class="zoom" data-act="outfit" data-id="${o.id}" aria-label="Open ${esc(o.name)}">${I.zoom}</button><button class="zoom pin-del" data-act="ask-del-outfit" data-id="${o.id}" aria-label="Delete ${esc(o.name)}" title="Delete outfit">${I.bin}</button></div>`).join("")}</div>` : `<p class="empty">No outfits here yet.<br><a class="link" href="#/stylist">Ask the Match | Me stylist</a></p>`}</div>
       <div class="closet-actions"><button class="btn btn-primary" data-act="choose" ${S.pick ? "" : "disabled"}>Choose your outfit</button>${S.pick ? "" : '<p class="sel-note">Tap a look to choose it for today</p>'}</div>
     </div>${tabbar("outfits")}`);
   };
