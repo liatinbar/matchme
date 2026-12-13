@@ -857,3 +857,4 @@ body { background: #dcd8d1; color: var(--ink); }
 .pin .pin-del { top: 34px; bottom: auto; left: auto; right: 4px; }
 .pin .pin-del { top: 4px; right: 34px; }
 .pin .zoom { background: rgba(250,249,246,.94); }
+.enjoy .logo i, .w-enjoy span i { background: var(--pink); width: 2px; }
