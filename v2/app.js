@@ -429,8 +429,8 @@
     cancelAnimationFrame(rackRAF);
     app.querySelectorAll("img[data-trim]").forEach(trimImg);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const tracks = [...app.querySelectorAll(".rack-track")].map((tr) => {
-      const items = [...tr.querySelectorAll(".rk")].map((el, k) => ({ el, phi: (Math.sin(k * 12.9) * 0.03), w: 0, seed: k * 1.7, len: el.classList.contains("short") ? 0.8 : 1.15 }));
+    const tracks = [...app.querySelectorAll(".rack-track, .rail")].map((tr) => {
+      const items = [...tr.querySelectorAll(".rk, .hang:not(.lay)")].map((el, k) => ({ el, phi: (Math.sin(k * 12.9) * 0.03), w: 0, seed: k * 1.7, len: el.classList.contains("short") ? 0.8 : 1.15 }));
       const st = { tr, x: null, v: 0, items, breeze: !!tr.closest(".signin-rail") };
       dragScroll(tr);
       return st;
@@ -533,6 +533,7 @@
   /* the picked piece flies from its card up onto the rail */
   function flyTo(id, from) {
     const dest = document.querySelector(`.hang[data-id="${CSS.escape(id)}"]`);
+    if (dest) { const rail = dest.closest(".rail"); if (rail) { const r = dest.offsetLeft - rail.clientWidth / 2 + dest.offsetWidth / 2; rail.scrollLeft = Math.max(0, r); } }
     if (!dest || matchMedia("(prefers-reduced-motion: reduce)").matches) { dest?.classList.add("new"); return; }
     const img = dest.querySelector("img"), to = img.getBoundingClientRect(), box = device.getBoundingClientRect();
     const c = img.cloneNode(); c.className = "flyer";

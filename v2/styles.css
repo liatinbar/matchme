@@ -890,3 +890,10 @@ html { touch-action: manipulation; }
 /* save-photo screens: the cut-out garment sits straight on the page, no white card behind it */
 .frame-img, .frame-img.sm { background: transparent; box-shadow: none; border: 0; }
 .frame-img img { mix-blend-mode: normal; filter: drop-shadow(0 10px 8px rgba(20,20,20,.16)) drop-shadow(0 1px 1px rgba(20,20,20,.1)); }
+/* "In this look" rail: slides sideways like the closet rails, pole runs the full length */
+.rail { overflow-x: auto; overscroll-behavior-x: contain; cursor: grab; scroll-behavior: auto;
+  background: linear-gradient(#f0eee9 0%, #b5b2ac 40%, #75726d 100%) 0 14px / 100% 4px no-repeat local;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 32px), transparent); }
+.rail .bar { display: none; }
+.rail::after { content: ""; flex: none; width: 24px; }
+.hang { transform: rotate(var(--a, 0rad)); }
