@@ -865,5 +865,4 @@ body { background: #dcd8d1; color: var(--ink); }
 .tile, .tile.on { background: transparent; }
 .tile img, .board img, .day img, .zc-img img, .frame-img img, .bar .tile img, .pack .tile img { mix-blend-mode: normal; }
 .tile.on { background: var(--paper-2); }
-/* even gaps between the sign-in buttons, also when scaled down in the portfolio (48 + 12 = 60px) */
-.sso { gap: 12px; }
+.sso { gap: 10px; }
