@@ -459,22 +459,43 @@
     rackRAF = requestAnimationFrame(tick);
   }
   /* mouse: grab and fling the rail (touch scrolls natively) */
-  function dragScroll(tr) {
-    let down = null, moved = false, vel = 0, lastX = 0, lastT = 0, fling = 0;
-    tr.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") return; cancelAnimationFrame(fling); down = { x: e.clientX, s: tr.scrollLeft }; moved = false; lastX = e.clientX; lastT = performance.now(); vel = 0; });
-    window.addEventListener("pointermove", (e) => {
-      if (!down) return;
-      const dx = e.clientX - down.x; if (Math.abs(dx) > 4) { moved = true; tr.classList.add("dragging"); }
-      tr.scrollLeft = down.s - dx;
-      const now = performance.now(); vel = (lastX - e.clientX) / Math.max(1, now - lastT) * 16; lastX = e.clientX; lastT = now;
+  function dragScroll() { /* handled once for the whole app by grabScroll() */ }
+  /* mouse: grab anything and drag it, like a finger — sideways moves the rail or row under it,
+     up and down moves the page; it keeps gliding after you let go (touch scrolls natively) */
+  function grabScroll() {
+    const H = ".rack-track, .shelf-track, .rail, .row, .chips, .carousel, .car-track", V = ".body, .sheet, .menu";
+    let g = null, moved = false;
+    const canX = (el) => el && el.scrollWidth > el.clientWidth + 1, canY = (el) => el && el.scrollHeight > el.clientHeight + 1;
+    document.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest("input, textarea, select, .stage, .crop, .zoom-card")) return;
+      cancelAnimationFrame(g?.fling || 0);
+      g = { x: e.clientX, y: e.clientY, h: e.target.closest(H), v: e.target.closest(V), axis: null, vel: 0, lx: e.clientX, ly: e.clientY, lt: performance.now() };
+      moved = false;
     });
-    window.addEventListener("pointerup", () => {
-      if (!down) return; down = null; tr.classList.remove("dragging");
-      const step = () => { if (Math.abs(vel) < 0.3) return; tr.scrollLeft += vel; vel *= 0.94; fling = requestAnimationFrame(step); };
-      fling = requestAnimationFrame(step);
+    addEventListener("pointermove", (e) => {
+      if (!g || !(e.buttons & 1)) return;
+      const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.axis) {
+        if (Math.hypot(dx, dy) < 6) return;                       // small threshold before committing to a direction
+        g.axis = Math.abs(dx) > Math.abs(dy) && canX(g.h) ? "x" : canY(g.v) ? "y" : canX(g.h) ? "x" : null;
+        if (!g.axis) { g = null; return; }
+        g.el = g.axis === "x" ? g.h : g.v; g.s = g.axis === "x" ? g.el.scrollLeft : g.el.scrollTop;
+        g.el.classList.add("dragging"); moved = true;
+      }
+      const now = performance.now(), d = g.axis === "x" ? dx : dy, p = g.axis === "x" ? e.clientX : e.clientY, lp = g.axis === "x" ? g.lx : g.ly;
+      if (g.axis === "x") g.el.scrollLeft = g.s - d; else g.el.scrollTop = g.s - d;   // 1:1 with the pointer
+      g.vel = (lp - p) / Math.max(1, now - g.lt) * 16; g.lx = e.clientX; g.ly = e.clientY; g.lt = now;
     });
-    tr.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    addEventListener("pointerup", () => {
+      if (!g) return; const c = g; g = null;
+      if (!c.el) return; c.el.classList.remove("dragging");
+      let vel = c.vel; const step = () => { if (Math.abs(vel) < 0.3) return; if (c.axis === "x") c.el.scrollLeft += vel; else c.el.scrollTop += vel; vel *= 0.95; c.fling = requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+    document.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    document.addEventListener("dragstart", (e) => e.preventDefault());
   }
+
 
   /* ----- closet ----- */
   R.closet = () => {
@@ -504,7 +525,8 @@
   /* ----- manual match: the design's four rows ----- */
   const MATCH_ROWS = [
     ["Accessories", (i) => ACC_SLOTS.has(i.slot)],
-    ["Upper body", (i) => i.slot === "top" || i.slot === "outer"],
+    ["Upper body", (i) => i.slot === "top"],
+    ["Jackets & coats", (i) => i.slot === "outer"],
     ["Lower body", (i) => i.slot === "bottom" || i.slot === "full"],
     ["Shoes", (i) => i.slot === "shoes"],
   ];
@@ -1143,6 +1165,7 @@
   window.addEventListener("hashchange", route);
   // the page itself never scrolls (keeps the phone frame in place when embedded)
   window.addEventListener("scroll", () => { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); });
+  grabScroll();
   route();
   setTimeout(recutOld, 2500);
   // every garment photo, wherever it appears (tiles, outfit cards, sheets, calendar), is shown cut out: no white boxes

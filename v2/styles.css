@@ -897,3 +897,6 @@ html { touch-action: manipulation; }
 .rail .bar { display: none; }
 .rail::after { content: ""; flex: none; width: 24px; }
 .hang { transform: rotate(var(--a, 0rad)); }
+/* mouse: the page and rails can be grabbed */
+@media (hover: hover) and (pointer: fine) { .body { cursor: grab; } .body.dragging, .dragging { cursor: grabbing; user-select: none; } }
+.body img { -webkit-user-drag: none; user-select: none; }
