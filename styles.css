@@ -492,3 +492,5 @@ img { display: block; max-width: 100%; }
 /* tour: dots and NEXT sit higher, clear of the home indicator and easier to tap */
 .tour .body { padding-bottom: 46px; }
 .tour-next { padding: 10px 0 10px 16px; }
+/* even gaps between the sign-in buttons, also when the app is shown scaled down in the portfolio (button + gap = 60px → whole pixels at 70%) */
+.sso { gap: 16px; }
