@@ -130,6 +130,16 @@
     overlay.querySelector(".ios-btns button:last-child").focus();
   }
   const closeOverlay = () => { overlay.innerHTML = ""; };
+  function closeZoom() {
+    const card = overlay.querySelector(".zoom-card"), id = zoomOpenId; zoomOpenId = null;
+    const tile = card && id && [...document.querySelectorAll(`#app [data-id="${CSS.escape(id)}"]`)].find((t) => { const r = t.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; });
+    if (!card || !tile || matchMedia("(prefers-reduced-motion: reduce)").matches) { closeOverlay(); return; }
+    const to = tile.getBoundingClientRect(), from = card.getBoundingClientRect();
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    overlay.querySelector(".scrim")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" });
+    card.style.pointerEvents = "none";
+    card.animate([{ transform: "translate(-50%, -50%) scale(1)", opacity: 1 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${Math.max(0.15, to.width / from.width)})`, opacity: 0.3 }], { duration: 280, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" }).onfinish = () => { if (overlay.contains(card)) closeOverlay(); };
+  }
 
   /* ---------- shared chrome ---------- */
   const screen = (cls, inner) => `<section class="screen ${cls}">${inner}</section>`;
@@ -945,6 +955,7 @@
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-outline" data-act="${inMatch ? "zc-match" : "toggle-sel"}" data-id="${id}">${selected ? "Remove" : "Add to outfit"}</button><button class="btn btn-outline" data-act="del-item" data-id="${id}">Delete</button></div></div>` : ""}
     </div>`;
     // grow out of the tapped tile, so it's clear which item this card belongs to
+    zoomOpenId = id;
     const card = overlay.querySelector(".zoom-card"), from = zoomFrom; zoomFrom = null;
     if (card && from && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const to = card.getBoundingClientRect(), dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
@@ -954,13 +965,13 @@
   }
 
   /* =================== events =================== */
-  let tapTimer = null, zoomFrom = null;
+  let tapTimer = null, zoomFrom = null, zoomOpenId = null;
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-act]");
     if (!el) { if (overlay.querySelector(".menu") && !e.target.closest(".menu")) closeOverlay(); return; }
     const act = el.dataset.act, id = el.dataset.id;
     switch (act) {
-      case "close": closeOverlay(); break;
+      case "close": overlay.querySelector(".zoom-card") ? closeZoom() : closeOverlay(); break;
       case "go": go(el.dataset.h); break;
       case "sso": alertBox(`“Match | Me” Wants to Use “${el.dataset.p}” to Sign In`, "This allows the app and website to share information about you.", "Cancel", "Continue", "signin"); break;
       case "signin": DB.signedIn = true; save(); closeOverlay(); go("#/welcome"); break;
@@ -1110,7 +1121,7 @@
     keepScroll(route, true);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeOverlay();
+    if (e.key === "Escape") overlay.querySelector(".zoom-card") ? closeZoom() : closeOverlay();
     if ((e.key === "Enter" || e.key === " ") && e.target.matches('.tile[role="button"], .pin[role="button"]')) { e.preventDefault(); e.target.click(); }
   });
   document.addEventListener("change", (e) => {
