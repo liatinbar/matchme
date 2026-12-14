@@ -111,13 +111,13 @@
 
   /* ---------- overlays ---------- */
   let toastTimer;
-  function toast(msg, small) {
+  function toast(msg, small, action) {
     document.querySelectorAll(".toast").forEach((n) => n.remove());
     const n = document.createElement("div");
-    n.className = "toast"; n.setAttribute("role", "status");
-    n.innerHTML = `${esc(msg)}${small ? `<small>${esc(small)}</small>` : ""}`;
+    n.className = "toast" + (action ? " has-act" : ""); n.setAttribute("role", "status");
+    n.innerHTML = `<span>${esc(msg)}${small ? `<small>${esc(small)}</small>` : ""}</span>${action ? `<button class="toast-act" data-act="${esc(action.act)}">${esc(action.label)}</button>` : ""}`;
     device.appendChild(n);
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => n.remove(), 2200);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => n.remove(), action ? 5000 : 2200);
   }
   function sheet(html) {
     overlay.innerHTML = `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><button class="icon-btn x" data-act="close" aria-label="Close">${I.close}</button>${html}</div>`;
@@ -944,10 +944,17 @@
         <button class="btn btn-primary" data-act="style-item" data-id="${id}">Style it with ${mmLabel}</button>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-outline" data-act="${inMatch ? "zc-match" : "toggle-sel"}" data-id="${id}">${selected ? "Remove" : "Add to outfit"}</button><button class="btn btn-outline" data-act="del-item" data-id="${id}">Delete</button></div></div>` : ""}
     </div>`;
+    // grow out of the tapped tile, so it's clear which item this card belongs to
+    const card = overlay.querySelector(".zoom-card"), from = zoomFrom; zoomFrom = null;
+    if (card && from && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const to = card.getBoundingClientRect(), dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      card.style.animation = "none";
+      card.animate([{ transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${Math.max(0.15, from.width / to.width)})`, opacity: 0.4 }, { transform: "translate(-50%, -50%) scale(1)", opacity: 1 }], { duration: 340, easing: "cubic-bezier(.2,.9,.25,1)" });
+    }
   }
 
   /* =================== events =================== */
-  let tapTimer = null;
+  let tapTimer = null, zoomFrom = null;
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-act]");
     if (!el) { if (overlay.querySelector(".menu") && !e.target.closest(".menu")) closeOverlay(); return; }
@@ -1017,7 +1024,7 @@
 
       /* closet */
       case "zoom": e.stopPropagation(); openZoom(id); break;
-      case "item": clearTimeout(tapTimer); tapTimer = setTimeout(() => openZoom(id), 280); break;
+      case "item": { clearTimeout(tapTimer); const r = el.getBoundingClientRect(); tapTimer = setTimeout(() => { zoomFrom = r; openZoom(id); }, 280); break; }
       case "filter": { const g = el.dataset.g, v = el.dataset.v; S.filter[g] = S.filter[g] === v ? "" : v; keepScroll(route); break; }
       case "filter-clear": S.filter = { season: "", style: "", color: "" }; route(); break;
       case "clear-sel": S.sel.clear(); keepScroll(route); break;
@@ -1059,7 +1066,8 @@
       case "outfit": e.stopPropagation(); openOutfit(id); break;
       case "plan-outfit": { const d = $("#plan-d").value; if (!d) break; DB.plan[d] = id; save(); closeOverlay(); route(); toast("Added to your calendar", fmtDay(d)); break; }
       case "edit-outfit": { const o = outfit(id); S.match = new Set(o.items); closeOverlay(); go("#/match"); break; }
-      case "ask-del-outfit": { e.stopPropagation(); const o = outfit(id); if (!o) break; alertBox(`Delete ${esc(o.name)}?`, "This outfit will be removed from your collection and calendar. The items stay in your closet.", "Cancel", "Delete", "del-outfit-go", `data-id="${esc(id)}"`); break; }
+      case "ask-del-outfit": { e.stopPropagation(); const o = outfit(id); if (!o) break; const days = Object.keys(DB.plan).filter((d) => DB.plan[d] === id); S.undoDel = { o, at: DB.outfits.indexOf(o), days }; DB.outfits = DB.outfits.filter((x) => x.id !== id); days.forEach((d) => delete DB.plan[d]); if (S.pick === id) S.pick = null; save(); keepScroll(route); toast(`${o.name} deleted`, "", { label: "Undo", act: "undo-del-outfit" }); break; }
+      case "undo-del-outfit": { const u = S.undoDel; if (!u) break; DB.outfits.splice(Math.min(u.at, DB.outfits.length), 0, u.o); u.days.forEach((d) => { DB.plan[d] = u.o.id; }); S.undoDel = null; save(); document.querySelectorAll(".toast").forEach((n) => n.remove()); keepScroll(route); break; }
       case "del-outfit-go": DB.outfits = DB.outfits.filter((o) => o.id !== id); Object.keys(DB.plan).forEach((d) => { if (DB.plan[d] === id) delete DB.plan[d]; }); if (S.pick === id) S.pick = null; save(); closeOverlay(); keepScroll(route); toast("Outfit deleted"); break;
       case "del-outfit": {
         if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Tap to confirm"; break; }
