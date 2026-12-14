@@ -887,3 +887,6 @@ html { touch-action: manipulation; }
 @media (prefers-reduced-transparency: reduce) { .sso .fb, .sso .google, .sso .phone { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(20,20,20,.9); } }
 /* type: large display text gets slightly negative tracking, small caps stay open */
 .head h1, .w-mid h1, .up-t, .tour-t, .enjoy p, .logo.xl, .sheet h2, .zoom-card h2, .trip-card h3 { letter-spacing: -0.01em; }
+/* save-photo screens: the cut-out garment sits straight on the page, no white card behind it */
+.frame-img, .frame-img.sm { background: transparent; box-shadow: none; border: 0; }
+.frame-img img { mix-blend-mode: normal; filter: drop-shadow(0 10px 8px rgba(20,20,20,.16)) drop-shadow(0 1px 1px rgba(20,20,20,.1)); }
