@@ -4,7 +4,7 @@
 
 Researched, designed and built end to end by **Liat Inbar Reis**: from user research and Figma design to a working app, built with AI coding tools.
 
-**▶ Try it:** [Original version](https://liatinbar.github.io/matchme/) · [Second version](https://liatinbar.github.io/matchme/v2/) · **📖 [Full case study](https://liatinbar.github.io/portfolio/work/matchme.html)**
+**▶ Try it:** [Latest version](https://liatinbar.github.io/matchme/v2/) · [Original version](https://liatinbar.github.io/matchme/) · **📖 [Full case study](https://liatinbar.github.io/portfolio/work/matchme.html)**
 
 <img src="docs/cover.jpg" width="720" alt="Match | Me, UX/UI case study">
 
